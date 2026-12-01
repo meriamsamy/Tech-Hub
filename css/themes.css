@@ -1,0 +1,23 @@
+/* Dark Theme */
+.dark-theme {
+    --background-color: #23262d;
+    --primary-text: #ffffff;
+    --secondary-text: #ececec;
+    --muted-text: #b6b6b6;
+    --accent-color: #ffa500;
+
+    --light-surface: #ffffff17;
+    --card-surface: #ffffff3d;
+}
+
+/* Light Theme */
+.light-theme {
+    --background-color: #f7f7f7;
+    --primary-text: #1d1d1d;
+    --secondary-text: #393c42;
+    --muted-text: #b6b6b6;
+    --accent-color: #ffa500;
+
+    --light-surface: #77777717;
+    --card-surface: #1d1d1d08;
+}
