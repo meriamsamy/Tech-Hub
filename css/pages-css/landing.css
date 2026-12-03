@@ -1167,7 +1167,7 @@
   height: 67px;
   font-family: "Roslindale-Bold", Helvetica;
   font-weight: 700;
-  color: var(--primary-text);
+  color:rgba(29, 29, 29, 0.56);
   font-size: 48px;
   letter-spacing: 0;
   line-height: 19px;
@@ -1176,7 +1176,7 @@
 .landing-page .explore-more-title-text {
   font-family: "Roslindale-Bold", Helvetica;
   font-weight: 700;
-  color: var(--primary-text);
+  color: var(--explore-title-color, var(--muted-link));
   font-size: 48px;
   letter-spacing: 0;
   line-height: 19px;
@@ -1211,6 +1211,17 @@
   font-size: 26px;
   letter-spacing: 0;
   line-height: 31.4px;
+}
+
+.landing-page .explore-more-divider {
+  position: absolute;
+  top: 378px;
+  left: 411px;
+  width: 1133px;
+  height: 1px;
+  background-color: var(--divider-color, var(--muted-text));
+  opacity: 0.25;
+  z-index: 1;
 }
 
 .landing-page .scroll-to-top-button {

@@ -17,6 +17,8 @@
     --indicator-dot: #ffffff36;
     --muted-link: #ffffff8f;
     --highlight-color: #ffc863;
+    --divider-color: var(--primary-text);
+    --explore-title-color: #ffffff;
 
     /* Footer Theme Colors */
     --footer-background: #23262d;
@@ -44,6 +46,8 @@
     --indicator-dot: #1d1d1d36;
     --muted-link: #1d1d1d8f;
     --highlight-color: #ffc863;
+    --divider-color: var(--primary-text);
+    --explore-title-color: #9E9D9D;
 
     /* Footer Theme Colors */
     --footer-background: #ffffff;
