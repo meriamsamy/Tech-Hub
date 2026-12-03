@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
   <defs><linearGradient id="a" x1="54" y1="48" x2="203" y2="207" gradientUnits="userSpaceOnUse"><stop stop-color="#FFC45C"/><stop offset="1" stop-color="#FF8A00"/></linearGradient></defs>
   <rect x="66" y="66" width="124" height="124" rx="23" stroke="url(#a)" stroke-width="10"/>
-  <rect x="91" y="91" width="74" height="74" rx="13" stroke="#F4F5F7" stroke-width="8"/>
-  <path d="M108 128h40M128 108v40" stroke="#FFC45C" stroke-width="8" stroke-linecap="round"/>
-  <path d="M91 42v24M128 42v24M165 42v24M91 190v24M128 190v24M165 190v24M42 91h24M42 128h24M42 165h24M190 91h24M190 128h24M190 165h24" stroke="#F4F5F7" stroke-width="8" stroke-linecap="round"/>
+  <rect x="91" y="91" width="74" height="74" rx="13" stroke="#FFC45C" stroke-width="8" fill="#49eff"/>
+  <path d="M108 128h40M128 108v40" stroke="#FFC65C" stroke-width="8" stroke-linecap="round"/>
+  <path d="M91 42v24M128 42v24M165 42v24M91 190v24M128 190v24M165 190v24M42 91h24M42 128h24M42 165h24M190 91h24M190 128h24M190 165h24" stroke="#FFC45C" stroke-width="8" stroke-linecap="round"/>
   <circle cx="128" cy="128" r="7" fill="#FFC45C"/>
 </svg>
