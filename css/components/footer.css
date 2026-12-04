@@ -1,10 +1,12 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
 /* Footer Container */
 .footer-container {
-  position: absolute;
-  top: 4612px;
+  position: relative;
   left: 0;
-  width: 1308px;
+  width: 1280px;
   height: 276px;
+  margin: 0 auto;
 }
 
 /* Footer Backgrounds */
@@ -14,16 +16,16 @@
   left: 0;
   width: 1280px;
   height: 276px;
-  background-color: var(--footer-background);
+  background-color: var(--footer-background, #0d0d2b);
 }
 
 .footer-bottom-background {
   position: absolute;
-  width: 97.86%;
+  width: 100%;
   height: 31.52%;
   top: 68.48%;
   left: 0;
-  background-color: var(--footer-bottom-background);
+  background-color: var(--footer-bottom-background, #08081c);
 }
 
 /* Footer Brand */
@@ -41,9 +43,9 @@
   height: 19.20%;
   top: 24.64%;
   left: 5.35%;
-  font-family: "Playfair Display SC-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
-  color: var(--footer-text);
+  color: var(--footer-text, #ffffff);
   font-size: 40px;
   line-height: normal;
   white-space: nowrap;
@@ -56,9 +58,9 @@
   height: 9.78%;
   top: 79.71%;
   left: 5.35%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
-  color: var(--footer-copyright);
+  color: var(--footer-copyright, #b4b4c8);
   font-size: 20px;
   letter-spacing: 0;
   line-height: normal;
@@ -78,7 +80,7 @@
 .footer-email-tertiary,
 .footer-contact-info-heading,
 .footer-locations-heading {
-  color: var(--footer-text);
+  color: var(--footer-text, #ffffff);
 }
 
 .footer-home-link {
@@ -87,7 +89,7 @@
   height: 7.97%;
   top: 13.77%;
   left: 24.54%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -100,7 +102,7 @@
   height: 7.97%;
   top: 30.43%;
   left: 24.54%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -113,7 +115,7 @@
   height: 7.97%;
   top: 47.10%;
   left: 24.54%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -123,7 +125,7 @@
 .footer-profile-link {
   width: 6.42%;
   left: 37.00%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   position: absolute;
   height: 7.97%;
@@ -139,7 +141,7 @@
   height: 7.97%;
   top: 47.10%;
   left: 37.00%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -149,7 +151,7 @@
 /* Contact Information */
 .footer-contact-info-heading,
 .footer-locations-heading {
-  font-family: "Manrope-Bold", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 700;
   font-size: 16px;
   letter-spacing: 0;
@@ -170,7 +172,7 @@
   height: 7.97%;
   top: 30.43%;
   left: 52.98%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -183,7 +185,7 @@
   height: 7.97%;
   top: 30.43%;
   left: 37.00%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -196,7 +198,7 @@
   height: 7.97%;
   top: 47.10%;
   left: 52.98%;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -208,7 +210,7 @@
 .footer-email-secondary,
 .footer-email-tertiary {
   position: absolute;
-  font-family: "Manrope-Regular", Helvetica;
+  font-family: 'JetBrains Mono', monospace;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
@@ -292,7 +294,7 @@
   position: absolute;
   width: 4px;
   height: 4px;
-  background-color: var(--footer-text);
+  background-color: var(--footer-text, #ffffff);
 }
 
 .footer-nav-bullet-1,
@@ -385,3 +387,25 @@
 .footer-email-link:hover {
   opacity: 0.7;
 }
+/* Full-width, compact footer */
+:root {
+    --footer-background: #080B14;
+    --footer-bottom-background: #04060B;
+}
+#footer {
+    align-self: stretch;
+    background: linear-gradient(to bottom,
+        var(--footer-background) 92px,
+        var(--footer-bottom-background) 92px);
+}
+.footer-container { height: 180px; zoom: 0.75; }
+.footer-main-background { height: 180px; }
+.footer-container a, .footer-container div { white-space: nowrap; }
+.footer-nav-bullet-1, .footer-nav-bullet-2, .footer-nav-bullet-3 { top: 34px; }
+.footer-nav-bullet-4, .footer-nav-bullet-5, .footer-nav-bullet-6 { top: 64px; }
+.footer-nav-bullet-7, .footer-nav-bullet-8, .footer-nav-bullet-9 { top: 94px; }
+.footer-nav-bullet-3, .footer-nav-bullet-6, .footer-nav-bullet-9 { left: 972px; }
+.footer-phone-icon-wrapper { top: 58px; left: 655px; }
+.footer-location-icon-wrapper { top: 89px; left: 657px; }
+.social-media-container, .footer-brand-image { top: 131px; }
+.footer-copyright { top: 138px; margin: 0; white-space: nowrap; }

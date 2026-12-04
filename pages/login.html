@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <script src="login.js" defer></script>
+    <link rel="stylesheet" href="navbar.css">
+    <link rel="stylesheet" href="footer.css">
+    <link rel="stylesheet" href="login.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="header"></div>
+
+    <div id="holder">
+        <h1 id="main_title">Login</h1>
+
+        <img id="default_image" src="coolglassesedited.png" alt="default profile picture placeholder">
+
+        <form id="login_forum" action="/login" method="post">
+        <input type="email" id="user_email" name="email" placeholder="  Email" required>
+        <input type="password" id="user_password" name="password" minlength="8" placeholder="  Password" required>
+        <p id="mismatch_error" role="alert"></p>
+        <button id="login_button" type="submit">Login</button>
+        </form>
+        <p id="forgot_pass"><a id="forgot_pass_link" href="forgotpass.html">Forgot your password?</a></p>
+
+        <p id="signup_text">New here? <a id="singup_link" href="signup.html">Sign up now</a> to start rating and reviewing!</p>
+    </div>
+
+    <div id="footer"></div>
+
+    <script>
+    async function loadHeaderFooter(selector, url) {
+      const res = await fetch(url);
+      if (res.ok) {
+        document.querySelector(selector).innerHTML = await res.text();
+      }
+    }
+
+    loadHeaderFooter('#header', 'navbar.html');
+    loadHeaderFooter('#footer', 'footer.html');
+  </script>
+</body>
+</html>
