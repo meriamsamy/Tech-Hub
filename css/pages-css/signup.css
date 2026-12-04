@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+body{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    flex-direction: column;
+    background-color: #101627;
+    color: white;
+    gap:100px;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+}
+
+#holder{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;                 
+    justify-content: space-evenly;
+    gap:50px;
+}
+
+#left_side{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 400px;
+    max-width: 100%;
+    margin-right: 100px;
+}
+
+#right_side{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-left: 100px;
+}
+
+#signup_forum{
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    align-items: center;
+    font-family: inherit;
+}
+
+#username{
+    width: 400px;
+    height: 25px;
+    margin: 5px;
+    font-family: inherit;
+}
+
+#user_email{
+    width: 400px;
+    height: 25px;
+    margin: 5px;
+    font-family: inherit;
+}
+
+#user_password{
+    width: 400px;
+    height: 25px;
+    margin: 5px;
+    font-family: inherit;
+}
+
+#signup_button{
+    margin-top: 10px;
+    font-family: inherit;
+    transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
+    width: 150px;
+    font-family: inherit;
+}
+
+#signup_button:hover{
+    box-shadow: 0 8px 10px rgba(0, 5, 17, 0.2);
+    transform: translateY(-4px);
+}
+
+a{
+    color:whitesmoke;
+}
+
+a:hover{
+    color:rgb(171, 171, 255);
+}
+
+a:visited{
+    color: rgb(171, 171, 255);
+}
+
+#header .cta-button {
+    display: none;
+}
+
+#email_exists{
+    font-family: inherit;
+}
