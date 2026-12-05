@@ -26,15 +26,6 @@
   background-color: var(--footer-bottom-background);
 }
 
-/* Footer Brand */
-.footer-brand-image {
-  position: absolute;
-  width: 137px;
-  height: 41px;
-  top: 212px;
-  left: 1083px;
-}
-
 .footer-logo {
   position: absolute;
   width: 8.49%;
@@ -234,21 +225,6 @@
   height: 7.97%;
   top: 47.10%;
   left: 76.91%;
-}
-
-/* Footer Icons */
-.footer-social-icon-wrapper {
-  position: absolute;
-  top: 223px;
-  left: 1190px;
-  width: 20px;
-  height: 20px;
-  display: flex;
-}
-
-.footer-social-icon {
-  flex: 1;
-  width: 10.78px;
 }
 
 .footer-phone-icon-wrapper {

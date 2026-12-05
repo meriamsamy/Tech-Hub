@@ -12,6 +12,72 @@ async function loadComponent(containerId, componentPath) {
         console.error(error);
     }
 }
+function initFaqAccordion() {
+    const entries = document.querySelectorAll(".faq-entry");
+    if (!entries.length) return;
+
+    function setOpen(entry, isOpen) {
+        entry.classList.toggle("open", isOpen);
+        entry.querySelector(".faq-question-row").setAttribute("aria-expanded", String(isOpen));
+    }
+
+    entries.forEach((entry) => {
+        const row = entry.querySelector(".faq-question-row");
+
+        function toggle() {
+            const wasOpen = entry.classList.contains("open");
+            entries.forEach((e) => setOpen(e, false));   // close all
+            if (!wasOpen) setOpen(entry, true);           // reopen only if it was closed
+        }
+
+        row.addEventListener("click", toggle);
+        row.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                toggle();
+            }
+        });
+    });
+}
+
+function initTestimonialsSwap() {
+    const page = document.querySelector(".landing-page");
+    const prevBtn = document.querySelector(".testimonial-navigation-previous");
+    const nextBtn = document.querySelector(".testimonial-navigation-next");
+    const dots = document.querySelectorAll(".testimonial-pagination > div");
+
+    if (!page || !prevBtn || !nextBtn || dots.length !== 2) return;
+
+    let swapped = false;
+
+    function render() {
+        page.classList.toggle("testimonials-swapped", swapped);
+
+        dots.forEach((dot, i) => {
+            const isActive = i === (swapped ? 1 : 0);
+            dot.className = isActive
+                ? "testimonial-pagination-active"
+                : "testimonial-pagination-dot";
+        });
+    }
+
+    function toggle() {
+        swapped = !swapped;
+        render();
+    }
+
+    prevBtn.addEventListener("click", toggle);
+    nextBtn.addEventListener("click", toggle);
+
+    dots.forEach((dot, i) => {
+        dot.addEventListener("click", () => {
+            swapped = i === 1;
+            render();
+        });
+    });
+
+    render();
+}
 
 function initExploreMoreSlider() {
     const section = document.querySelector(".explore-more-section");
@@ -137,4 +203,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     initExploreMoreSlider();
+    initTestimonialsSwap();
+    initFaqAccordion();
 });
