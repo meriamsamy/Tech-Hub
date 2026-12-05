@@ -482,28 +482,33 @@
   background-position: 50% 50%;
 }
 
-.landing-page .faq-item {
-  display: flex;
-  flex-direction: column;
-  width: 622px;
-  height: 52px;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 11px;
+/* FAQ */
+.landing-page .faq-list {
   position: absolute;
   top: 2596px;
   left: 588px;
+  width: 622px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.landing-page .faq-entry {
+  box-sizing: border-box;
+  width: 622px;
+  padding: 10px 11px;
   background-color: var(--light-surface);
+  overflow: hidden;
 }
 
 .landing-page .faq-question-row {
   display: flex;
   width: 591px;
+  min-height: 32px;
   align-items: center;
   justify-content: space-between;
   padding: 0px 13px;
-  position: relative;
-  flex: 0 0 auto;
+  cursor: pointer;
 }
 
 .landing-page .faq-question {
@@ -540,80 +545,29 @@
   height: 68.76%;
   top: 31.24%;
   left: 17.19%;
+  transition: transform 0.3s ease;
 }
 
-.landing-page .faq-item-research {
-  display: flex;
-  flex-direction: column;
-  width: 622px;
-  height: 52px;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 11px;
-  position: absolute;
-  top: 2668px;
-  left: 588px;
-  background-color: var(--light-surface);
-}
-
-.landing-page .faq-item-models {
-  display: flex;
-  flex-direction: column;
-  width: 622px;
-  height: 52px;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 11px;
-  position: absolute;
-  top: 2740px;
-  left: 588px;
-  background-color: var(--light-surface);
-}
-
-.landing-page .faq-expanded-item {
-  position: absolute;
-  top: 2812px;
-  left: 588px;
-  width: 622px;
-  height: 117px;
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  background-color: var(--light-surface);
-}
-
-.landing-page .faq-expanded-question-row {
-  display: flex;
-  margin-left: 11px;
-  width: 591px;
-  height: 32px;
-  position: relative;
-  margin-top: 10px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0px 13px;
-}
-
-.landing-page .faq-expanded-icon-wrapper {
-  position: relative;
-  width: 23px;
-  height: 23px;
+/* Open state: arrow turns to point right, like the original design */
+.landing-page .faq-entry.open .faq-toggle-icon {
   transform: rotate(-90deg);
 }
 
-.landing-page .faq-expanded-icon {
-  position: absolute;
-  width: 68.77%;
-  height: 82.81%;
-  top: 17.19%;
-  left: 31.23%;
-  transform: rotate(90deg);
+/* Smooth open/close without fixed heights */
+.landing-page .faq-answer-wrapper {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+}
+
+.landing-page .faq-entry.open .faq-answer-wrapper {
+  grid-template-rows: 1fr;
 }
 
 .landing-page .faq-answer {
-  margin-left: 24px;
-  width: 558px;
-  height: 44px;
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   color: var(--muted-text);
@@ -623,6 +577,8 @@
 }
 
 .landing-page .faq-answer-text {
+  display: block;
+  padding: 9px 24px 12px 13px;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   color: var(--muted-text);
@@ -640,15 +596,6 @@
   background-color: var(--card-surface);
 }
 
-
-.landing-page .testimonial-background {
-  top: 0;
-  left: 0;
-  width: 542px;
-  height: 229px;
-  position: absolute;
-  object-fit: cover;
-}
 
 .landing-page .testimonial-content-primary {
   position: absolute;
@@ -867,7 +814,7 @@
   gap: 10px;
   position: absolute;
   top: 3417px;
-  left: calc(50.00% - 50px);
+  left: calc(50.00% - 29px);
 }
 
 .landing-page .testimonial-pagination-dot {
@@ -885,7 +832,32 @@
   background-color: var(--indicator-active);
   border-radius: 5.5px;
 }
+/* Testimonials swap */
+.landing-page .testimonial-card-primary,
+.landing-page .testimonial-card-secondary {
+  transition: left 0.5s ease;
+}
 
+.landing-page.testimonials-swapped .testimonial-card-primary {
+  left: 658px;
+}
+
+.landing-page.testimonials-swapped .testimonial-card-secondary {
+  left: 80px;
+}
+
+/* Clickable arrows and dots */
+.landing-page .testimonial-navigation-previous,
+.landing-page .testimonial-navigation-next,
+.landing-page .testimonial-pagination > div {
+  cursor: pointer;
+  transition: opacity 0.3s ease;
+}
+
+.landing-page .testimonial-navigation-previous:hover,
+.landing-page .testimonial-navigation-next:hover {
+  opacity: 0.8;
+}
 .landing-page .main-background-image {
   top: 0;
   left: 0;
@@ -1061,39 +1033,6 @@
   line-height: 33px;
 }
 
-.landing-page .award-symbol {
-  position: absolute;
-  width: 4.44%;
-  height: 0;
-  top: 51.53%;
-  left: 35.94%;
-}
-
-.landing-page .award-vector-wrapper,
-.landing-page .award-vector-inner {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  top: 0;
-  left: 0;
-}
-
-.landing-page .award-vector-primary {
-  position: absolute;
-  width: 33.93%;
-  height: 100.00%;
-  top: 0;
-  left: 66.07%;
-}
-
-.landing-page .award-vector-decoration {
-  position: absolute;
-  width: 72.34%;
-  height: 75.68%;
-  top: 24.32%;
-  left: 27.66%;
-}
-
 .landing-page .testimonial-navigation-previous {
   position: absolute;
   top: 3080px;
@@ -1132,14 +1071,6 @@
   height: 545px;
 }
 
-.landing-page .explore-more-divider {
-  top: 378px;
-  left: 411px;
-  width: 1133px;
-  position: absolute;
-  height: 1px;
-  object-fit: cover;
-}
 
 .landing-page .explore-more-image-primary {
   top: 63px;
