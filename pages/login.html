@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <script src="/Tech-Hub-main/js/pages-js/login.js" defer></script>
+    <link rel="stylesheet" href="/Tech-Hub-main/css/globals.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/themes.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/components/navbar.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/components/footer.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/pages-css/login.css">
+</head>
+<body class="dark-theme">
+    <div id="header"></div>
+
+    <div id="holder">
+        <h1 id="main_title">Login</h1>
+
+        <img id="default_image" src="/Tech-Hub-main/assets/img/coolglassesedited.png" alt="default profile picture placeholder">
+
+        <form id="login_forum" action="/login" method="post">
+        <input type="email" id="user_email" name="email" placeholder="  Email" required>
+        <input type="password" id="user_password" name="password" minlength="8" placeholder="  Password" required>
+        <p id="mismatch_error" role="alert"></p>
+        <button id="login_button" type="submit">Login</button>
+        </form>
+        <p id="forgot_pass"><a id="forgot_pass_link" href="forgotpass.html">Forgot your password?</a></p>
+
+        <p id="signup_text">New here? <a id="singup_link" href="signup.html">Sign up now</a> to start rating and reviewing!</p>
+    </div>
+
+    <div id="footer"></div>
+
+    <script>
+    async function loadHeaderFooter(selector, url) {
+      const res = await fetch(url);
+      if (res.ok) {
+        document.querySelector(selector).innerHTML = await res.text();
+      }
+    }
+
+    loadHeaderFooter('#header', '/Tech-Hub-main/components/navbar.html');
+    loadHeaderFooter('#footer', '/Tech-Hub-main/components/footer.html');
+  </script>
+</body>
+</html>
