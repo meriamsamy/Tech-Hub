@@ -106,15 +106,16 @@ body{
     transform: translateY(-4px);
 }
 
-a{
-    color:whitesmoke;
+/* Sign Up page links only */
+#holder a {
+    color: whitesmoke;
 }
 
-a:hover{
-    color:rgb(171, 171, 255);
+#holder a:hover {
+    color: rgb(171, 171, 255);
 }
 
-a:visited{
+#holder a:visited {
     color: rgb(171, 171, 255);
 }
 
