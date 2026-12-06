@@ -1,0 +1,42 @@
+.filters-container {
+
+    display: flex;
+
+    gap: 15px;
+
+    flex-wrap: wrap;
+
+}
+
+
+.filter-group {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 8px;
+
+}
+
+
+.filter-group label {
+
+    font-weight: 600;
+
+}
+
+
+
+.filter-group select {
+
+
+    padding: 10px 15px;
+
+    border-radius: 10px;
+
+    border: 1px solid #ccc;
+
+    cursor: pointer;
+
+}
