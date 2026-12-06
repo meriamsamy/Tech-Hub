@@ -25,6 +25,9 @@
     --footer-bottom-background: #ffffff;
     --footer-text: #ffffff;
     --footer-copyright: #23262d;
+
+    /* page background color*/
+    --page-background: #2e323b; /* slightly lighter color than footer and navbar */
 }
 
 /* Light Theme */
@@ -54,4 +57,6 @@
     --footer-bottom-background: #23262d;
     --footer-text: #393c42;
     --footer-copyright: #cfcfcf;
+
+    --page-background: #f7f7f7; /* for pages as well*/
 }
