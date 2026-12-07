@@ -159,3 +159,282 @@
     left: 50%;
     transform: translateX(-50%);
 }
+
+/* ========================================
+   PAPER DETAILS MODAL
+======================================== */
+
+/* Modal Container */
+
+.paper-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+}
+
+.paper-modal.active {
+    display: flex;
+}
+
+/* Background Overlay */
+
+.paper-modal__overlay {
+    position: absolute;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+}
+
+/* Modal Content */
+
+.paper-modal__content {
+    position: relative;
+    z-index: 1;
+
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    padding: 35px;
+
+    background: var(--page-background);
+    color: var(--primary-text);
+
+    border: 1px solid var(--light-surface);
+    border-radius: 16px;
+
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+
+    animation: modalAppear 0.25s ease;
+}
+
+/* Animation */
+
+@keyframes modalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Close Button */
+
+.paper-modal__close {
+    position: absolute;
+    top: 15px;
+    right: 18px;
+
+    width: 35px;
+    height: 35px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: var(--light-surface);
+    color: var(--primary-text);
+
+    font-size: 25px;
+    cursor: pointer;
+
+    transition: 0.3s ease;
+}
+
+.paper-modal__close:hover {
+    background: var(--accent-color);
+    color: #1d1d1d;
+}
+
+/* Modal Body */
+
+.paper-modal__body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 22px;
+    text-align: center;
+}
+
+
+/* Paper Title */
+
+.paper-modal__title {
+    max-width: 500px;
+
+    color: var(--primary-text);
+
+    font-family: 'EB Garamond', serif;
+    font-size: 25px;
+    line-height: 1.4;
+}
+
+/* Modal Actions */
+
+.paper-modal__actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+
+.paper-modal__actions button {
+    min-width: 130px;
+}
+
+/* Rating Section */
+
+.paper-modal__rating {
+    width: 100%;
+    padding: 20px 0;
+
+    border-top: 1px solid var(--light-surface);
+    border-bottom: 1px solid var(--light-surface);
+}
+
+/* Comments Section */
+
+.paper-modal__comments {
+    width: 100%;
+    text-align: left;
+}
+
+.paper-modal__comments h3 {
+    margin-bottom: 15px;
+
+    color: var(--primary-text);
+
+    font-family: 'EB Garamond', serif;
+    font-size: 24px;
+}
+
+/* Prevent Background Scrolling */
+
+body.modal-open {
+    overflow: hidden;
+}
+
+/* Responsive */
+
+@media (max-width: 480px) {
+    .paper-modal {
+        padding: 12px;
+    }
+
+    .paper-modal__content {
+        padding: 30px 20px;
+    }
+
+    .paper-modal__title {
+        font-size: 21px;
+    }
+
+    .paper-modal__actions {
+        flex-direction: column;
+    }
+
+    .paper-modal__actions button {
+        width: 100%;
+    }
+}
+
+/* REVIEW FORM */
+
+.review-form {
+    width: 100%;
+    margin-top: 20px;
+    padding: 20px;
+    background: var(--light-surface);
+    border: 1px solid var(--paper-card-border);
+    border-radius: 12px;
+}
+
+.review-form__title {
+    margin-bottom: 15px;
+    color: var(--primary-text);
+    font-family: 'EB Garamond', serif;
+    font-size: 22px;
+}
+
+.review-form__rating {
+    margin-bottom: 18px;
+}
+
+.review-form__rating p,
+.review-form__field label {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--secondary-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.review-stars {
+    display: flex;
+    gap: 8px;
+}
+
+.review-star {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted-text);
+    font-size: 28px;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.review-star.active {
+    color: var(--accent-color);
+}
+
+.review-form__field {
+    margin-bottom: 18px;
+}
+
+.review-form__field textarea {
+    width: 100%;
+    min-height: 110px;
+    padding: 12px;
+    resize: vertical;
+    border: 1px solid var(--paper-card-border);
+    border-radius: 8px;
+    outline: none;
+    background: var(--page-background);
+    color: var(--primary-text);
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+}
+
+.review-form__field textarea:focus {
+    border-color: var(--accent-color);
+}
+
+.review-form__submit {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent-color);
+    color: #1d1d1d;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.review-form__submit:hover {
+    opacity: 0.85;
+}
+
