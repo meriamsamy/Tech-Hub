@@ -1,5 +1,4 @@
-document.addEventListener("DOMContentLoaded", function(){
-
+function initializeSearchFiltering() {
 
 
 const searchInput =
@@ -229,4 +228,7 @@ filterItems
 
 
 
-});
+}
+
+// Run after the component is loaded
+initializeSearchFiltering();

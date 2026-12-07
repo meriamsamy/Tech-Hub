@@ -1,0 +1,161 @@
+
+/* 1. PAPERS PAGE */
+
+.papers-page {
+    min-height: 100vh;
+    padding: 60px 8% 100px;
+
+    background: var(--page-background);
+    color: var(--primary-text);
+
+    font-family: 'Manrope', sans-serif;
+}
+
+/* 2. HERO SECTION */
+
+.papers-hero {
+    max-width: 850px;
+    margin: 40px auto 80px;
+    text-align: center;
+}
+
+.papers-hero__label {
+    margin-bottom: 20px;
+    color: var(--accent-color);
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.papers-hero h1 {
+    margin-bottom: 20px;
+
+    color: var(--primary-text);
+    font-family: 'Playfair Display SC', serif;
+    font-size: clamp(38px, 5vw, 64px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.papers-hero__description {
+    max-width: 600px;
+    margin: 0 auto;
+
+    color: var(--secondary-text);
+
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* 3. PAPERS CONTENT */
+
+.papers-content {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* 4. SEARCH AND FILTER TOOLBAR */
+
+.papers-toolbar {
+    width: 100%;
+    margin-bottom: 60px;
+}
+
+/* 5. SECTION HEADER */
+
+.papers-section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+
+    border-bottom: 1px solid var(--light-surface);
+}
+
+.papers-section-header__label {
+    margin-bottom: 10px;
+    color: var(--accent-color);
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.papers-section-header h2 {
+    color: var(--primary-text);
+
+    font-family: 'EB Garamond', serif;
+    font-size: 36px;
+    font-weight: 700;
+}
+
+/* 6. PAPERS LIST */
+
+.papers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* 7. RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+    .papers-page {
+        padding: 40px 5% 70px;
+    }
+
+    .papers-hero {
+        margin: 30px auto 60px;
+    }
+
+    .papers-hero__description {
+        font-size: 14px;
+    }
+
+    .papers-section-header h2 {
+        font-size: 30px;
+    }
+}
+
+@media (max-width: 480px) {
+    .papers-page {
+        padding: 30px 18px 60px;
+    }
+
+    .papers-hero h1 {
+        font-size: 36px;
+    }
+
+    .papers-section-header h2 {
+        font-size: 27px;
+    }
+}
+
+/* 8. NAVBAR */
+
+#header {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 110px;
+    background-color: var(--navbar-background);
+    flex-shrink: 0;
+}
+
+/* 9. FOOTER */
+
+#footer-container {
+    position: relative;
+    width: 100%;
+    height: 276px;
+    flex-shrink: 0;
+}
+
+#footer-container .footer-container {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
