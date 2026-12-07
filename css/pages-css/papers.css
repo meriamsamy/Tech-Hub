@@ -1,11 +1,11 @@
 
-/* 1. PAPERS PAGE*/
+/* 1. PAPERS PAGE */
 
 .papers-page {
     min-height: 100vh;
     padding: 60px 8% 100px;
 
-    background: var(--background-color);
+    background: var(--page-background);
     color: var(--primary-text);
 
     font-family: 'Manrope', sans-serif;
@@ -21,7 +21,6 @@
 
 .papers-hero__label {
     margin-bottom: 20px;
-
     color: var(--accent-color);
 
     font-size: 12px;
@@ -32,6 +31,7 @@
 .papers-hero h1 {
     margin-bottom: 20px;
 
+    color: var(--primary-text);
     font-family: 'Playfair Display SC', serif;
     font-size: clamp(38px, 5vw, 64px);
     font-weight: 700;
@@ -62,9 +62,7 @@
     margin-bottom: 60px;
 }
 
-/* ========================================
-   5. SECTION HEADER
-======================================== */
+/* 5. SECTION HEADER */
 
 .papers-section-header {
     display: flex;
@@ -79,7 +77,6 @@
 
 .papers-section-header__label {
     margin-bottom: 10px;
-
     color: var(--accent-color);
 
     font-size: 11px;
@@ -88,6 +85,8 @@
 }
 
 .papers-section-header h2 {
+    color: var(--primary-text);
+
     font-family: 'EB Garamond', serif;
     font-size: 36px;
     font-weight: 700;
@@ -104,7 +103,6 @@
 /* 7. RESPONSIVE DESIGN */
 
 @media (max-width: 768px) {
-
     .papers-page {
         padding: 40px 5% 70px;
     }
@@ -120,11 +118,9 @@
     .papers-section-header h2 {
         font-size: 30px;
     }
-
 }
 
 @media (max-width: 480px) {
-
     .papers-page {
         padding: 30px 18px 60px;
     }
@@ -136,5 +132,30 @@
     .papers-section-header h2 {
         font-size: 27px;
     }
+}
 
+/* 8. NAVBAR */
+
+#header {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 110px;
+    background-color: var(--navbar-background);
+    flex-shrink: 0;
+}
+
+/* 9. FOOTER */
+
+#footer-container {
+    position: relative;
+    width: 100%;
+    height: 276px;
+    flex-shrink: 0;
+}
+
+#footer-container .footer-container {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
 }

@@ -12,18 +12,17 @@
     <!-- Theme Styles -->
     <link rel="stylesheet" href="../css/themes.css">
 
-    <!-- Shared Components -->
+    <link rel="stylesheet" href="../css/components/navbar.css">
+    <link rel="stylesheet" href="../css/components/footer.css">
     <link rel="stylesheet" href="../css/components/item-card.css">
-
-    <!-- Page Styles -->
+    <link rel="stylesheet" href="../css/components/search-bar.css">
+    <link rel="stylesheet" href="../css/components/filter.css">
     <link rel="stylesheet" href="../css/pages-css/papers.css">
 </head>
 
-<body>
-
-    <!-- Navbar -->
-    <div id="navbar-container"></div>
-
+<body class="light-theme">
+        <!-- Navbar -->
+    <div id="header"></div>
     <main class="papers-page">
 
         <!-- Hero Section -->
@@ -42,9 +41,7 @@
         <section class="papers-content">
 
             <!-- Search and Filters -->
-            <div class="papers-toolbar">
-                <!-- Search and filtering component will be added here -->
-            </div>
+            <div class="papers-toolbar" id="papers-search-container"></div>
 
             <!-- Papers Header -->
             <div class="papers-section-header">
@@ -72,7 +69,7 @@
     <div id="footer-container"></div>
 
     <!-- JavaScript -->
-    <script src="../js/components.js"></script>
+
     <script src="../js/theme.js"></script>
     <script src="../js/pages-js/papers.js"></script>
 

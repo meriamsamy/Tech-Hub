@@ -8,7 +8,10 @@
 
     --light-surface: #ffffff17;
     --card-surface: #ffffff3d;
-
+    --navbar-background: #23262d; /* for navbar pages as well*/
+    --paper-card-background: #303640;
+    --paper-card-border: #454c57;
+    --paper-card-text: #ffffff;
     /* Added for the landing page */
     --cta-surface: #ffffff1a;
     --button-bg: #ffffff;
@@ -40,7 +43,10 @@
 
     --light-surface: #77777717;
     --card-surface: #1d1d1d08;
-
+    --navbar-background: #23262d; /* for navbar pages as well*/
+    --paper-card-background: #E8DDC8;
+    --paper-card-border: #DED1B9;
+    --paper-card-text: #1D1D1D;
     /* Added for the landing page */
     --cta-surface: #1d1d1d0d;
     --button-bg: #1d1d1d;

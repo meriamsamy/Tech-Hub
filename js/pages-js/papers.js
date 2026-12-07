@@ -1,5 +1,71 @@
+/* LOAD NAVBAR AND FOOTER */
+async function loadPageComponents() {
+    try {
+        const navbarResponse = await fetch("../components/navbar.html");
+        const footerResponse = await fetch("../components/footer.html");
 
+        if (!navbarResponse.ok || !footerResponse.ok) {
+            throw new Error("Failed to load page components");
+        }
+
+        document.getElementById("header").innerHTML =
+            await navbarResponse.text();
+            console.log("Navbar loaded successfully");
+
+        document.getElementById("footer-container").innerHTML =
+            await footerResponse.text();
+            console.log("Footer loaded successfully");
+
+            // Fix relative paths inside Navbar and Footer
+document.querySelectorAll(
+    "#header a, #footer-container a"
+).forEach(link => {
+    const href = link.getAttribute("href");
+
+    if (href && !href.startsWith("http") &&
+        !href.startsWith("mailto:") &&
+        !href.startsWith("#")) {
+        link.setAttribute("href", "../" + href);
+    }
+});
+
+document.querySelectorAll(
+    "#header img, #footer-container img"
+).forEach(img => {
+    const src = img.getAttribute("src");
+
+    if (src && !src.startsWith("http") &&
+        !src.startsWith("data:")) {
+        img.setAttribute("src", "../" + src);
+    }
+});
+
+
+    } catch (error) {
+        console.error("Error loading Navbar/Footer:", error);
+    }
+}
+
+/* LOAD SEARCH & FILTER COMPONENT */
+
+async function loadSearchFilter() {
+    const container = document.getElementById("papers-search-container");
+
+    try {
+        const response = await fetch("../components/searching-filtering.html");
+
+        if (!response.ok) {
+            throw new Error("Failed to load Search & Filter");
+        }
+
+        container.innerHTML = await response.text();
+
+    } catch (error) {
+        console.error(error);
+    }
+}
 /* 1. RESEARCH PAPERS DATA */
+
 
 const papers = [
     {
@@ -87,7 +153,22 @@ function displayPapers(papersToDisplay) {
 
         const paperCard = document.createElement("article");
 
-        paperCard.className = "item-card item-card--paper";
+        paperCard.className = "content-card item-card item-card--paper";
+
+        const categorySlugs = {
+            "Deep Learning": "deep-learning",
+            "Natural Language Processing": "nlp",
+            "Generative AI": "generative-ai",
+            "Large Language Models": "generative-ai",
+            "Computer Vision": "computer-vision"
+        };
+
+        paperCard.dataset.name = paper.title;
+        paperCard.dataset.author = paper.authors;
+        paperCard.dataset.tags = `${paper.category} ${paper.source} ${paper.description}`;
+        paperCard.dataset.type = "paper";
+        paperCard.dataset.category = categorySlugs[paper.category] || "all";
+        paperCard.dataset.rating = "0";
 
         paperCard.innerHTML = `
             <div class="item-card__header">
@@ -139,6 +220,19 @@ function displayPapers(papersToDisplay) {
 }
 
 
-/* 4. INITIAL DISPLAY */
+/* 4. INITIALIZE PAPERS PAGE */
 
-displayPapers(papers);
+async function initializePapersPage() {
+    await loadPageComponents();
+
+    await loadSearchFilter();
+
+    displayPapers(papers);
+
+    const searchScript = document.createElement("script");
+    searchScript.src = "../js/searching-filtering.js";
+    document.body.appendChild(searchScript);
+}
+
+document.addEventListener("DOMContentLoaded", initializePapersPage);
+
