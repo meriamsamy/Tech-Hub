@@ -21,13 +21,14 @@
     --explore-title-color: #ffffff;
 
     /* Footer Theme Colors */
-    --footer-background: #23262d;
+    --footer-background: #23262d; 
     --footer-bottom-background: #ffffff;
     --footer-text: #ffffff;
     --footer-copyright: #23262d;
 
     /* page background color*/
     --page-background: #2e323b; /* slightly lighter color than footer and navbar */
+    --navbar-background: #23262d; /* for navbar pages as well*/
 }
 
 /* Light Theme */
@@ -59,4 +60,6 @@
     --footer-copyright: #cfcfcf;
 
     --page-background: #f7f7f7; /* for pages as well*/
+    --navbar-background: #23262d; /* for navbar pages as well*/
+
 }
