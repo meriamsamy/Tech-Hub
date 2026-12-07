@@ -53,15 +53,15 @@ body{
     transform: translateY(-4px);
 }
 
-a{
+#holder a{
     color:whitesmoke;
 }
 
-a:hover{
+#holder a:hover{
     color:rgb(171, 171, 255);
 }
 
-a:visited{
+#holder a:visited{
     color: rgb(171, 171, 255);
 }
 

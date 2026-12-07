@@ -28,15 +28,35 @@
     <div id="footer"></div>
 
     <script>
-    async function loadHeaderFooter(selector, url) {
-      const res = await fetch(url);
-      if (res.ok) {
-        document.querySelector(selector).innerHTML = await res.text();
-      }
-    }
+        async function loadHeaderFooter(selector, url) {
+            const res = await fetch(url);
 
-    loadHeaderFooter('#header', '../components/navbar.html');
-    loadHeaderFooter('#footer', '../components/footer.html');
-  </script>
+            if (res.ok) {
+                const container = document.querySelector(selector);
+                container.innerHTML = await res.text();
+
+                const prefix = location.pathname.includes('/pages/') ? '../' : '';
+
+                container.querySelectorAll('img').forEach(img => {
+                    const src = img.getAttribute('src');
+
+                    if (src && src.startsWith('assets/')) {
+                        img.src = prefix + src;
+                    }
+                });
+
+                container.querySelectorAll('a').forEach(link => {
+                    const href = link.getAttribute('href');
+
+                    if (href && (href.startsWith('pages/') || href === 'index.html')) {
+                        link.href = prefix + href;
+                    }
+                });
+            }
+        }
+
+        loadHeaderFooter('#header', '../components/navbar.html');
+        loadHeaderFooter('#footer', '../components/footer.html');
+    </script>
 </body>
 </html>
