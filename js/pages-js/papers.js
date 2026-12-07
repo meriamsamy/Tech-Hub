@@ -150,6 +150,26 @@ function displayPapers(papersToDisplay) {
 
     // Loop through the papers array
     papersToDisplay.forEach((paper) => {
+        // Get reviews for current paper
+        const allReviews = JSON.parse(
+            localStorage.getItem("paperReviews")
+        ) || {};
+
+        const paperReviews = allReviews[paper.url] || [];
+
+        // Calculate average rating
+        const totalRating = paperReviews.reduce(
+            (sum, review) => sum + review.rating,
+            0
+        );
+
+        const averageRating = paperReviews.length > 0
+            ? (totalRating / paperReviews.length).toFixed(1)
+            : null;
+
+        const ratingDisplay = paperReviews.length > 0
+            ? `⭐ ${averageRating} (${paperReviews.length} Reviews)`
+            : "No ratings yet";
 
         const paperCard = document.createElement("article");
 
@@ -195,6 +215,10 @@ function displayPapers(papersToDisplay) {
                 ${paper.description}
             </p>
 
+            <div class="paper-card__rating">
+                ${ratingDisplay}
+            </div>
+
             <div class="item-card__footer">
 
                 <span class="item-card__meta">
@@ -214,10 +238,319 @@ function displayPapers(papersToDisplay) {
         `;
 
         papersList.appendChild(paperCard);
+        // Open paper details modal
+        paperCard.addEventListener("click", (event) => {
+
+            // Don't open modal when clicking Read Paper
+            if (event.target.closest(".item-card__button")) {
+                return;
+            }
+
+    openPaperModal(paper);
+
+});
 
     });
 
 }
+
+/* 4. PAPER DETAILS MODAL */
+
+function createPaperModal() {
+    const modal = document.createElement("div");
+
+    modal.id = "paper-modal";
+    modal.className = "paper-modal";
+
+    modal.innerHTML = `
+        <div class="paper-modal__overlay"></div>
+
+        <div class="paper-modal__content">
+
+            <button class="paper-modal__close" aria-label="Close modal">
+                &times;
+            </button>
+
+            <div class="paper-modal__body">
+
+                
+
+                <h2 class="paper-modal__title"></h2>
+
+                <p class="paper-modal__authors"></p>
+
+                <p class="paper-modal__description"></p>
+
+                <div class="paper-modal__actions">
+                    <button class="item-card__button" id="add-to-list-btn">
+                        Add to List
+                    </button>
+
+                    <button class="item-card__button" id="add-review-btn">
+                        Add Review
+                    </button>
+                </div>
+
+                <div class="paper-modal__comments">
+                    <h3>Comments & Reviews</h3>
+
+                    <div id="review-form-container"></div>
+
+                    <div id="reviews-list"></div>
+                </div>
+
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // Close modal
+    modal.querySelector(".paper-modal__close")
+        .addEventListener("click", closePaperModal);
+
+    modal.querySelector(".paper-modal__overlay")
+        .addEventListener("click", closePaperModal);
+    // Add Paper to My List
+modal.querySelector("#add-to-list-btn")
+    .addEventListener("click", () => {
+
+        if (!currentPaper) return;
+
+        let savedPapers = JSON.parse(
+            localStorage.getItem("myPapers")
+        ) || [];
+
+        const paperExists = savedPapers.some(
+            paper => paper.url === currentPaper.url
+        );
+
+        if (paperExists) {
+            savedPapers = savedPapers.filter(
+                paper => paper.url !== currentPaper.url
+            );
+            alert("Paper removed from your list!");
+        } else {
+            savedPapers.push(currentPaper);
+            alert("Paper added to your list!");
+        }
+
+        localStorage.setItem(
+            "myPapers",
+            JSON.stringify(savedPapers)
+        );
+    });
+
+
+// Show Review Form
+modal.querySelector("#add-review-btn")
+    .addEventListener("click", () => {
+
+        const formContainer = modal.querySelector("#review-form-container");
+
+        formContainer.innerHTML = `
+            <form class="review-form" id="paper-review-form">
+
+                <h4 class="review-form__title">Write Your Review</h4>
+
+                <div class="review-form__rating">
+                    <p>Your Rating</p>
+
+                    <div class="review-stars">
+                        <button type="button" class="review-star" data-rating="1">★</button>
+                        <button type="button" class="review-star" data-rating="2">★</button>
+                        <button type="button" class="review-star" data-rating="3">★</button>
+                        <button type="button" class="review-star" data-rating="4">★</button>
+                        <button type="button" class="review-star" data-rating="5">★</button>
+                    </div>
+                </div>
+
+                <div class="review-form__field">
+                    <label for="review-text">Your Review</label>
+
+                    <textarea
+                        id="review-text"
+                        placeholder="Share your thoughts about this paper..."
+                        required
+                    ></textarea>
+                </div>
+
+                <button type="submit" class="review-form__submit">
+                    Submit Review
+                </button>
+
+            </form>
+        `;
+
+        // Star Rating Interaction
+        let selectedRating = 0;
+
+        const stars = formContainer.querySelectorAll(".review-star");
+
+        stars.forEach(star => {
+            star.addEventListener("click", () => {
+
+                selectedRating = Number(star.dataset.rating);
+
+                stars.forEach(item => {
+                    const rating = Number(item.dataset.rating);
+
+                    item.classList.toggle(
+                        "active",
+                        rating <= selectedRating
+                    );
+                });
+
+            });
+        });
+
+// Submit Review
+formContainer.querySelector("#paper-review-form")
+    .addEventListener("submit", (event) => {
+
+        event.preventDefault();
+
+        const reviewText = formContainer.querySelector("#review-text").value.trim();
+
+        if (selectedRating === 0) {
+            alert("Please select a rating!");
+            return;
+        }
+
+        if (!reviewText) {
+            alert("Please write a review!");
+            return;
+        }
+
+        let allReviews = JSON.parse(
+            localStorage.getItem("paperReviews")
+        ) || {};
+
+        const paperId = currentPaper.url;
+
+        if (!allReviews[paperId]) {
+            allReviews[paperId] = [];
+        }
+
+        allReviews[paperId].push({
+            rating: selectedRating,
+            comment: reviewText,
+            date: new Date().toLocaleDateString()
+        });
+
+        localStorage.setItem(
+            "paperReviews",
+            JSON.stringify(allReviews)
+        );
+
+        alert("Your review has been submitted!");
+
+        formContainer.innerHTML = "";
+        displayPapers(papers);
+
+    });
+
+
+    });
+
+
+}
+let currentPaper = null;
+function openPaperModal(paper) {
+    currentPaper = paper;
+    displayReviews();
+    const modal = document.getElementById("paper-modal");
+
+    modal.querySelector(".paper-modal__title").textContent = paper.title;
+    modal.querySelector(".paper-modal__authors").textContent = paper.authors;
+    modal.querySelector(".paper-modal__description").textContent = paper.description;
+
+    modal.classList.add("active");
+    document.body.classList.add("modal-open");
+}
+
+function closePaperModal() {
+    document.getElementById("paper-modal").classList.remove("active");
+    document.body.classList.remove("modal-open");
+}
+
+/* DISPLAY PAPER REVIEWS */
+
+
+/* DISPLAY PAPER REVIEWS */
+
+function displayReviews() {
+    const reviewsList = document.getElementById("reviews-list");
+
+    const allReviews = JSON.parse(
+        localStorage.getItem("paperReviews")
+    ) || {};
+
+    const paperReviews = allReviews[currentPaper.url] || [];
+
+    reviewsList.innerHTML = "";
+
+    if (paperReviews.length === 0) {
+        reviewsList.innerHTML = `
+            <p class="profile-empty">
+                No reviews yet. Be the first to review this paper!
+            </p>
+        `;
+        return;
+    }
+
+    paperReviews.forEach((review, index) => {
+        const reviewCard = document.createElement("div");
+
+        reviewCard.className = "review-card";
+
+        reviewCard.innerHTML = `
+            <div class="review-card__header">
+                <span class="review-card__stars">
+                    ${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}
+                </span>
+
+                <span class="review-card__date">
+                    ${review.date}
+                </span>
+            </div>
+
+            <p class="review-card__comment"></p>
+
+            <button class="review-card__delete">
+                Delete
+            </button>
+        `;
+
+        // Display comment safely
+        reviewCard.querySelector(".review-card__comment").textContent =
+            review.comment;
+
+        // Delete Review
+        reviewCard.querySelector(".review-card__delete")
+            .addEventListener("click", () => {
+
+                const updatedReviews = JSON.parse(
+                    localStorage.getItem("paperReviews")
+                ) || {};
+
+                updatedReviews[currentPaper.url].splice(index, 1);
+
+                localStorage.setItem(
+                    "paperReviews",
+                    JSON.stringify(updatedReviews)
+                );
+
+
+                displayReviews();
+                displayPapers(papers);
+            });
+
+        reviewsList.appendChild(reviewCard);
+    });
+}
+
 
 
 /* 4. INITIALIZE PAPERS PAGE */
@@ -226,6 +559,7 @@ async function initializePapersPage() {
     await loadPageComponents();
 
     await loadSearchFilter();
+    createPaperModal();
 
     displayPapers(papers);
 
