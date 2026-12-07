@@ -12,17 +12,22 @@
     /* Added for the landing page */
     --cta-surface: #ffffff1a;
     --button-bg: #ffffff;
-    --button-text: #000000;
+    --button-text: #1D1D1D;
     --indicator-active: #ffffff;
     --indicator-dot: #ffffff36;
     --muted-link: #ffffff8f;
     --highlight-color: #ffc863;
+    --divider-color: var(--primary-text);
+    --explore-title-color: #ffffff;
 
     /* Footer Theme Colors */
     --footer-background: #23262d;
     --footer-bottom-background: #ffffff;
     --footer-text: #ffffff;
     --footer-copyright: #23262d;
+
+    /* page background color*/
+    --page-background: #2e323b; /* slightly lighter color than footer and navbar */
 }
 
 /* Light Theme */
@@ -44,10 +49,14 @@
     --indicator-dot: #1d1d1d36;
     --muted-link: #1d1d1d8f;
     --highlight-color: #ffc863;
+    --divider-color: var(--primary-text);
+    --explore-title-color: #9E9D9D;
 
     /* Footer Theme Colors */
     --footer-background: #ffffff;
     --footer-bottom-background: #23262d;
     --footer-text: #393c42;
     --footer-copyright: #cfcfcf;
+
+    --page-background: #f7f7f7; /* for pages as well*/
 }

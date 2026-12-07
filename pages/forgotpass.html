@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forgot your Password</title>
+    <script src="/Tech-Hub-main/js/pages-js/forgotpass.js" defer></script>
+    <link rel="stylesheet" href="/Tech-Hub-main/css/globals.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/themes.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/pages-css/forgotpass.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/components/navbar.css">
+    <link rel="stylesheet" href="/Tech-Hub-main/css/components/footer.css">
+</head>
+<body class="dark-theme">
+    <div id="header"></div>
+    <div id="holder">
+    <h1 id="main_title">Reset your Password</h1>
+    <h4 id="title_description">An email will be sent to you to reset your password</h4>
+    <form id="pass_forum" action="/forgotpass" method="post">
+        <input type="email" id="user_email" name="email" placeholder="  Email" required>
+        <p id="email_doesnt_exist" role="alert"></p>
+        <button id="forgot_pass_confirm">Send Request</button>
+    </form>
+
+    <p id="email_received" role="status"></p>
+    <p id="signup_text">Don't have an account? <a id="singup_link" href="signup.html">Sign up now</a> to start rating and reviewing!</p>
+    </div>
+    <div id="footer"></div>
+
+    <script>
+    async function loadHeaderFooter(selector, url) {
+      const res = await fetch(url);
+      if (res.ok) {
+        document.querySelector(selector).innerHTML = await res.text();
+      }
+    }
+
+    loadHeaderFooter('#header', '/Tech-Hub-main/components/navbar.html');
+    loadHeaderFooter('#footer', '/Tech-Hub-main/components/footer.html');
+  </script>
+</body>
+</html>
