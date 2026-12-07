@@ -11,6 +11,9 @@
 
 /* Logo */
 .logo-text {
+    pointer-events: auto;
+    cursor: pointer;
+    text-decoration: none;
     position: absolute;
     width: 8.67%;
     height: 0;
