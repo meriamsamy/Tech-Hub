@@ -428,3 +428,20 @@ body.modal-open {
     font-size: 14px;
     line-height: 1.6;
 }
+
+/* ========================================
+   MODELS PAGE - NAVBAR LIGHT MODE
+======================================== */
+
+body.light-theme .header-wrapper .logo-text,
+body.light-theme .header-wrapper .nav-link {
+    color: var(--primary-text);
+}
+
+body.light-theme .header-wrapper .cta-button {
+    background-color: var(--accent-color);
+}
+
+body.light-theme .header-wrapper .cta-button span {
+    color: #23262d;
+}
