@@ -37,12 +37,17 @@ body{
     width: 100%;
     height: 276px;
     flex-shrink: 0;
-    overflow: hidden;
-    background-color: var(--footer-background);
 }
 
 #footer .footer-container {
     top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+#footer .footer-main-background,
+#footer .footer-bottom-background {
+    width: 100vw;
     left: 50%;
     transform: translateX(-50%);
 }
