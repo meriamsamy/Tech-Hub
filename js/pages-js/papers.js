@@ -372,7 +372,7 @@ modal.querySelector("#add-review-btn")
                     <textarea
                         id="review-text"
                         placeholder="Share your thoughts about this paper..."
-                        required
+                        
                     ></textarea>
                 </div>
 
@@ -413,13 +413,8 @@ formContainer.querySelector("#paper-review-form")
 
         const reviewText = formContainer.querySelector("#review-text").value.trim();
 
-        if (selectedRating === 0) {
-            alert("Please select a rating!");
-            return;
-        }
-
-        if (!reviewText) {
-            alert("Please write a review!");
+        if (selectedRating === 0 && !reviewText) {
+            alert("Please add a rating or write a review!");
             return;
         }
 
@@ -508,7 +503,9 @@ function displayReviews() {
         reviewCard.innerHTML = `
             <div class="review-card__header">
                 <span class="review-card__stars">
-                    ${"★".repeat(review.rating)}${"☆".repeat(5 - review.rating)}
+                    ${review.rating
+                        ? "★".repeat(review.rating) + "☆".repeat(5 - review.rating)
+                        : ""}
                 </span>
 
                 <span class="review-card__date">
@@ -523,9 +520,14 @@ function displayReviews() {
             </button>
         `;
 
-        // Display comment safely
-        reviewCard.querySelector(".review-card__comment").textContent =
-            review.comment;
+        // Display comment only if it exists
+        const commentElement = reviewCard.querySelector(".review-card__comment");
+
+        if (review.comment) {
+            commentElement.textContent = review.comment;
+        } else {
+            commentElement.remove();
+        }
 
         // Delete Review
         reviewCard.querySelector(".review-card__delete")
