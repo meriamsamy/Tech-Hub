@@ -158,17 +158,21 @@ function displayPapers(papersToDisplay) {
         const paperReviews = allReviews[paper.url] || [];
 
         // Calculate average rating
-        const totalRating = paperReviews.reduce(
+        const ratedReviews = paperReviews.filter(
+            review => review.rating > 0
+        );
+
+        const totalRating = ratedReviews.reduce(
             (sum, review) => sum + review.rating,
             0
         );
 
-        const averageRating = paperReviews.length > 0
-            ? (totalRating / paperReviews.length).toFixed(1)
+        const averageRating = ratedReviews.length > 0
+            ? (totalRating / ratedReviews.length).toFixed(1)
             : null;
 
-        const ratingDisplay = paperReviews.length > 0
-            ? `⭐ ${averageRating} (${paperReviews.length} Reviews)`
+        const ratingDisplay = ratedReviews.length > 0
+            ? `⭐ ${averageRating} (${ratedReviews.length} Ratings)`
             : "No ratings yet";
 
         const paperCard = document.createElement("article");
@@ -188,8 +192,7 @@ function displayPapers(papersToDisplay) {
         paperCard.dataset.tags = `${paper.category} ${paper.source} ${paper.description}`;
         paperCard.dataset.type = "paper";
         paperCard.dataset.category = categorySlugs[paper.category] || "all";
-        paperCard.dataset.rating = "0";
-
+        paperCard.dataset.rating = averageRating || "0";
         paperCard.innerHTML = `
             <div class="item-card__header">
 
@@ -315,6 +318,7 @@ function createPaperModal() {
     // Add Paper to My List
 modal.querySelector("#add-to-list-btn")
     .addEventListener("click", () => {
+    const addToListButton = modal.querySelector("#add-to-list-btn");
 
         if (!currentPaper) return;
 
@@ -330,9 +334,16 @@ modal.querySelector("#add-to-list-btn")
             savedPapers = savedPapers.filter(
                 paper => paper.url !== currentPaper.url
             );
+
+            addToListButton.textContent = "Add to List";
+
             alert("Paper removed from your list!");
+
         } else {
             savedPapers.push(currentPaper);
+
+            addToListButton.textContent = "Remove from List";
+
             alert("Paper added to your list!");
         }
 
@@ -454,6 +465,19 @@ formContainer.querySelector("#paper-review-form")
 let currentPaper = null;
 function openPaperModal(paper) {
     currentPaper = paper;
+    const savedPapers = JSON.parse(
+        localStorage.getItem("myPapers")
+    ) || [];
+
+    const isSaved = savedPapers.some(
+        savedPaper => savedPaper.url === paper.url
+    );
+
+        const addToListButton = document.getElementById("add-to-list-btn");
+
+    addToListButton.textContent = isSaved
+        ? "Remove from List"
+        : "Add to List";
     displayReviews();
     const modal = document.getElementById("paper-modal");
 
