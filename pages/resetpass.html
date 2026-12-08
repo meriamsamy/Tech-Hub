@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reset your Password</title>
+    <script src="../js/pages-js/resetpass.js" defer></script>
+    <link rel="stylesheet" href="../css/globals.css">
+    <link rel="stylesheet" href="../css/themes.css">
+    <script src="../js/theme.js" defer></script>
+    <link rel="stylesheet" href="../css/pages-css/resetpass.css">
+    <link rel="stylesheet" href="../css/components/navbar.css">
+    <link rel="stylesheet" href="../css/components/footer.css">
+</head>
+<body class="dark-theme">
+    <div id="header"></div>
+    <div id="holder">
+    <h1 id="main_title">Reset your Password</h1>
+    <form id="reset_forum" action="/resetpass" method="post">
+        <input type="password" id="user_pass" name="password" placeholder="  New Password" required minlength="8">
+        <input type="password" id="user_pass_confirm" name="password_confirm" placeholder="  New Password Confirmed" required minlength="8">
+         <p id="pass_error" role="alert"></p>
+        <button id="reset_pass_confirm">Reset Password</button>
+    </form>
+
+    <p id="signup_text">Don't have an account? <a id="singup_link" href="signup.html">Sign up now</a> to start rating and reviewing!</p>
+    </div>
+    <div id="footer"></div>
+
+    <script>
+        async function loadHeaderFooter(selector, url) {
+            const res = await fetch(url);
+
+            if (res.ok) {
+                const container = document.querySelector(selector);
+                container.innerHTML = await res.text();
+
+                const prefix = location.pathname.includes('/pages/') ? '../' : '';
+
+                container.querySelectorAll('img').forEach(img => {
+                    const src = img.getAttribute('src');
+
+                    if (src && src.startsWith('assets/')) {
+                        img.src = prefix + src;
+                    }
+                });
+
+                container.querySelectorAll('a').forEach(link => {
+                    const href = link.getAttribute('href');
+
+                    if (href && (href.startsWith('pages/') || href === 'index.html')) {
+                        link.href = prefix + href;
+                    }
+                });
+            }
+        }
+
+        loadHeaderFooter('#header', '../components/navbar.html');
+        loadHeaderFooter('#footer', '../components/footer.html');
+    </script>
+</body>
+</html>

@@ -11,6 +11,9 @@
 
 /* Logo */
 .logo-text {
+    pointer-events: auto;
+    cursor: pointer;
+    text-decoration: none;
     position: absolute;
     width: 8.67%;
     height: 0;
@@ -103,4 +106,55 @@
     letter-spacing: -0.44px;
     line-height: 25.4px;
     white-space: nowrap;
+}
+/* Theme toggle */
+.theme-toggle {
+    position: absolute;
+    top: 54px;
+    left: calc(50% + 426px);
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 41px;
+    height: 41px;
+    padding: 0;
+
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    color: #ffffff;
+
+    cursor: pointer;
+    pointer-events: auto;
+    transition: background-color 0.3s ease, transform 0.3s ease;
+}
+
+.theme-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+    transform: rotate(15deg);
+}
+
+.theme-toggle:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+
+.theme-toggle svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+
+/* Icon follows the current theme */
+.theme-toggle .icon-moon {
+    display: none;
+}
+
+.light-theme .theme-toggle .icon-sun {
+    display: none;
+}
+
+.light-theme .theme-toggle .icon-moon {
+    display: block;
 }

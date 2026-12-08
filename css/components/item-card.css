@@ -1,3 +1,4 @@
+
 /* ========================================
    1. SHARED ITEM CARD
 ======================================== */
@@ -86,7 +87,6 @@
     font-weight: 600;
 
     cursor: pointer;
-    text-decoration: none;
 
     transition: all 0.3s ease;
 }

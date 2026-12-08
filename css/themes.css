@@ -8,7 +8,10 @@
 
     --light-surface: #ffffff17;
     --card-surface: #ffffff3d;
-
+    --navbar-background: #23262d; /* for navbar pages as well*/
+    --paper-card-background: #303640;
+    --paper-card-border: #454c57;
+    --paper-card-text: #ffffff;
     /* Added for the landing page */
     --cta-surface: #ffffff1a;
     --button-bg: #ffffff;
@@ -21,10 +24,14 @@
     --explore-title-color: #ffffff;
 
     /* Footer Theme Colors */
-    --footer-background: #23262d;
+    --footer-background: #23262d; 
     --footer-bottom-background: #ffffff;
     --footer-text: #ffffff;
     --footer-copyright: #23262d;
+
+    /* page background color*/
+    --page-background: #2e323b; /* slightly lighter color than footer and navbar */
+    --navbar-background: #23262d; /* for navbar pages as well*/
 }
 
 /* Light Theme */
@@ -37,7 +44,10 @@
 
     --light-surface: #77777717;
     --card-surface: #1d1d1d08;
-
+    --navbar-background: #23262d; /* for navbar pages as well*/
+    --paper-card-background: #E8DDC8;
+    --paper-card-border: #DED1B9;
+    --paper-card-text: #1D1D1D;
     /* Added for the landing page */
     --cta-surface: #1d1d1d0d;
     --button-bg: #1d1d1d;
@@ -54,4 +64,8 @@
     --footer-bottom-background: #23262d;
     --footer-text: #393c42;
     --footer-copyright: #cfcfcf;
+
+    --page-background: #f7f7f7; /* for pages as well*/
+    --navbar-background: #23262d; /* for navbar pages as well*/
+
 }
