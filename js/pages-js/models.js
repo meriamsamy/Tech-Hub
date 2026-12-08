@@ -170,7 +170,7 @@ function displayModels(modelsToDisplay) {
 
         const modelCard = document.createElement("article");
 
-        modelCard.className = "item-card item-card--model";
+modelCard.className = "content-card item-card item-card--model";
 
         modelCard.innerHTML = `
         <img
