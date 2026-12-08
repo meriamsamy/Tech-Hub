@@ -91,29 +91,88 @@
     transform: translateY(-2px);
 }
 
-/*3. MODEL CARD VARIANT */
+
+
+/* ========================================
+   3. MODEL CARD VARIANT
+======================================== */
 
 .item-card--model {
+    position: relative;
+    min-height: 300px;
+
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+
+    background: var(--cta-surface);
+    border: 1px solid var(--light-surface);
+    border-radius: 12px;
+
+    padding: 26px;
+
+    transition: all 0.3s ease;
 }
 
-.item-card--model .item-card__icon {
-    width: 56px;
-    height: 56px;
+.item-card--model:hover {
+    transform: translateY(-5px);
+    border-color: var(--accent-color);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+}
 
+/* Card Header */
+
+.item-card--model .item-card__header {
     display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-content: center;
-
-    border-radius: 10px;
-    background: var(--light-surface);
+    width: 100%;
+    gap: 12px;
 }
 
-.item-card--model .item-card__button {
+/* Model Title */
+
+.item-card--model .item-card__title {
+    font-size: 27px;
+    margin-top: 8px;
+}
+
+/* Developer */
+
+.item-card--model .item-card__authors {
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    color: var(--muted-text);
+}
+
+/* Description */
+
+.item-card--model .item-card__description {
+    line-height: 1.8;
+    -webkit-line-clamp: 3;
+}
+
+/* Card Footer */
+
+.item-card--model .item-card__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
     margin-top: auto;
 }
+
+/* Model Tag */
+
+.item-card--model .item-card__tag {
+    background: var(--light-surface);
+    color: var(--accent-color);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
 
 
 /* ========================================
@@ -192,4 +251,15 @@
     color: var(--accent-color);
     text-transform: uppercase;
     letter-spacing: 1px;
+}
+/* AI Model Image */
+
+.item-card__image {
+    width: 200px;
+    height: 180px;
+    object-fit: contain;
+    border-radius: 14px;
+    margin-bottom: 15px;
+
+    padding: 12px;
 }

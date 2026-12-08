@@ -1,0 +1,430 @@
+
+/* ========================================
+    MODELS PAGE
+======================================== */
+
+.models-page {
+    min-height: 100vh;
+    padding: 60px 8% 100px;
+    background: var(--background-color);
+    color: var(--primary-text);
+    font-family: 'Manrope', sans-serif;
+}
+
+/* ========================================
+    HERO SECTION
+======================================== */
+
+.models-hero {
+    position: relative;
+    max-width: 850px;
+    margin: 40px auto 80px;
+    padding: 45px 20px;
+    text-align: center;
+}
+
+.models-hero__label {
+    display: inline-block;
+    margin-bottom: 20px;
+    padding: 8px 16px;
+
+    border: 1px solid var(--light-surface);
+    border-radius: 30px;
+
+    background: var(--cta-surface);
+    color: var(--accent-color);
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.models-hero h1 {
+    margin-top: 25px;
+    margin-bottom: 20px;
+
+    color: var(--primary-text);
+
+    font-family: 'Playfair Display SC', serif;
+    font-size: clamp(42px, 6vw, 72px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -1px;
+}
+
+.models-hero__description {
+    max-width: 600px;
+    margin: 0 auto;
+
+    color: var(--secondary-text);
+
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* ========================================
+    SECTION HEADER
+======================================== */
+
+.models-section-header {
+    border-bottom: 1px solid var(--light-surface);
+}
+
+.models-section-header__label {
+    color: var(--accent-color);
+}
+
+.models-section-header h2 {
+    color: var(--primary-text);
+}
+
+/* ========================================
+    MODELS GRID
+======================================== */
+
+.models-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    align-items: stretch;
+}
+
+/* ========================================
+    MODEL CARDS
+======================================== */
+
+.item-card--model {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Model Image */
+
+.item-card--model .item-card__image {
+    display: block;
+    width: 100%;
+    height: 220px;
+    min-height: 220px;
+    object-fit: cover;
+    margin: 0;
+}
+
+/* ========================================
+    FOOTER ADJUSTMENTS
+======================================== */
+
+#footer-container {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    margin-top: 40px;
+}
+
+#footer-container .footer-container {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    max-width: 1308px;
+    height: 276px;
+    margin: 0 auto;
+}
+
+#footer-container .footer-main-background,
+#footer-container .footer-bottom-background {
+    width: 100%;
+}
+
+#footer-container .footer-page-link,
+#footer-container .footer-phone-number,
+#footer-container .footer-location-address,
+#footer-container .footer-email-link {
+    white-space: nowrap;
+}
+
+/* Hide Original Footer Bullets */
+
+#footer-container .footer-nav-bullet-1,
+#footer-container .footer-nav-bullet-2,
+#footer-container .footer-nav-bullet-3,
+#footer-container .footer-nav-bullet-4,
+#footer-container .footer-nav-bullet-5,
+#footer-container .footer-nav-bullet-6,
+#footer-container .footer-nav-bullet-7,
+#footer-container .footer-nav-bullet-8,
+#footer-container .footer-nav-bullet-9 {
+    display: none;
+}
+
+/* Footer Navigation Bullets */
+
+#footer-container .footer-page-link::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin-right: 8px;
+    background: var(--footer-text);
+    border-radius: 50%;
+    vertical-align: middle;
+}
+
+/* Social Media */
+
+#footer-container .social-media-container {
+    left: auto;
+    right: 5%;
+}
+
+/* ========================================
+    FOOTER CONTACT INFO
+======================================== */
+
+#footer-container .footer-contact-info-heading {
+    left: 51.45%;
+    white-space: nowrap;
+}
+
+#footer-container .footer-phone-icon-wrapper {
+    left: 51.45%;
+    top: 87px;
+    width: 16px;
+    height: 16px;
+}
+
+#footer-container .footer-phone-number {
+    left: calc(51.45% + 26px);
+    width: auto;
+    white-space: nowrap;
+}
+
+#footer-container .footer-location-icon-wrapper {
+    left: 51.45%;
+    top: 134px;
+    width: 16px;
+    height: 16px;
+}
+
+#footer-container .footer-location-address {
+    left: calc(51.45% + 26px);
+    width: auto;
+    white-space: nowrap;
+}
+
+/* ========================================
+    RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 768px) {
+
+    .models-page {
+        padding: 40px 5% 70px;
+    }
+
+    .models-hero {
+        margin: 20px auto 50px;
+        padding: 30px 10px;
+    }
+
+    .models-list {
+        grid-template-columns: 1fr;
+        gap: 22px;
+    }
+
+    .item-card--model .item-card__image {
+        height: 200px;
+        min-height: 200px;
+    }
+
+}
+/* MODEL DETAILS MODAL */
+
+.model-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+}
+
+.model-modal.active {
+    display: flex;
+}
+
+.model-modal__overlay {
+    position: absolute;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+}
+
+.model-modal__content {
+    position: relative;
+    z-index: 1;
+
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    padding: 35px;
+
+background: var(--background-color);
+    color: var(--primary-text);
+
+    border: 1px solid var(--light-surface);
+    border-radius: 16px;
+
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+
+    animation: modalAppear 0.25s ease;
+}
+.model-modal__close {
+    position: absolute;
+    top: 15px;
+    right: 18px;
+
+    width: 35px;
+    height: 35px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: var(--light-surface);
+    color: var(--primary-text);
+
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.model-modal__body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+
+    text-align: center;
+}
+
+.model-modal__title {
+    font-family: 'EB Garamond', serif;
+    font-size: 28px;
+}
+
+.model-modal__description {
+    color: var(--secondary-text);
+    line-height: 1.8;
+}
+
+.model-modal__company {
+    color: var(--secondary-text);
+}
+
+.model-modal__rating,
+.model-modal__comments {
+    width: 100%;
+    padding: 20px 0;
+    border-top: 1px solid var(--light-surface);
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+/* MODEL RATINGS */
+
+.model-modal__rating,
+.model-modal__comments {
+    margin-top: 30px;
+    padding-top: 20px;
+    border-top: 1px solid var(--light-surface);
+}
+
+.model-modal__rating h3,
+.model-modal__comments h3 {
+    margin-bottom: 15px;
+    color: var(--primary-text);
+    font-size: 18px;
+}
+
+.model-rating-summary {
+    margin-bottom: 15px;
+    color: var(--secondary-text);
+    font-size: 14px;
+}
+
+/* ADD REVIEW BUTTON */
+
+.model-add-review,
+.model-submit-review {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent-color);
+    color: #23262d;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.model-add-review:hover,
+.model-submit-review:hover {
+    opacity: 0.85;
+}
+
+/* REVIEW FORM */
+
+.model-review-form {
+    margin-top: 18px;
+}
+
+.model-review-stars {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.model-review-star {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--muted-text);
+    font-size: 28px;
+    cursor: pointer;
+}
+
+.model-review-star.active {
+    color: var(--accent-color);
+}
+
+.model-review-input {
+    width: 100%;
+    min-height: 100px;
+    padding: 12px;
+    margin-bottom: 12px;
+    border: 1px solid var(--light-surface);
+    border-radius: 8px;
+    background: var(--card-surface);
+    color: var(--primary-text);
+    font-family: inherit;
+    resize: vertical;
+}
+
+/* REVIEWS AND COMMENTS */
+
+.model-reviews-list p,
+.model-comments-list p {
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--light-surface);
+    border-radius: 8px;
+    color: var(--secondary-text);
+    font-size: 14px;
+    line-height: 1.6;
+}
