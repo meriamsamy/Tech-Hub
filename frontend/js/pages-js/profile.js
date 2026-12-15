@@ -85,17 +85,31 @@ function fixComponentPaths(container) {
   container.querySelectorAll("a").forEach((link) => {
     const href = link.getAttribute("href");
 
-    if (href && !/^(https?:|mailto:|tel:|#|\/|\.\.\/|\.\/)/i.test(href)) {
+    if (!href) return;
+
+    // Home is inside the same pages folder
+    if (href === "index.html") {
+      link.setAttribute("href", "index.html");
+    }
+
+    // Other pages are inside the root pages folder
+    else if (href.startsWith("pages/")) {
       link.setAttribute("href", "../" + href);
     }
   });
 
+  // Fix image paths
   container.querySelectorAll("img").forEach((img) => {
-    const src = img.getAttribute("src");
+    ["src", "data-dark-src", "data-light-src"].forEach((attribute) => {
+      const value = img.getAttribute(attribute);
 
-    if (src && !/^(https?:|data:|\/|\.\.\/|\.\/)/i.test(src)) {
-      img.setAttribute("src", "../" + src);
-    }
+      if (
+        value &&
+        !/^(https?:|data:|\/|\.\.\/|\.\/)/i.test(value)
+      ) {
+        img.setAttribute(attribute, "../" + value);
+      }
+    });
   });
 }
 
@@ -121,6 +135,10 @@ async function loadPageComponents() {
     loadComponent(headerContainer, "../components/navbar.html", "Navbar"),
     loadComponent(footerContainer, "../components/footer.html", "Footer"),
   ]);
+  const savedTheme = localStorage.getItem("theme") || "dark";
+
+  applyTheme(savedTheme);
+  updateThemeIcons(savedTheme);
 }
 
 function displayProfile() {

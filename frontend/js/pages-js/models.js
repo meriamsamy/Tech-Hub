@@ -11,47 +11,60 @@ async function loadPageComponents() {
 
     // Load Navbar
     if (navbar) {
-        const response = await fetch(`${basePath}components/navbar.html`);
-        navbar.innerHTML = await response.text();
+        try {
+            const response = await fetch(`${basePath}components/navbar.html`);
 
-        navbar.querySelectorAll(".nav-link, .cta-button").forEach(link => {
-            const href = link.getAttribute("href");
-
-            if (isSubPage && href && !href.startsWith("../")) {
-                link.setAttribute("href", "../" + href);
+            if (!response.ok) {
+                throw new Error("Failed to load navbar");
             }
-        });
+
+            navbar.innerHTML = await response.text();
+
+            navbar.querySelectorAll(".nav-link, .cta-button").forEach(link => {
+                const href = link.getAttribute("href");
+
+                if (isSubPage && href && !href.startsWith("../")) {
+                    link.setAttribute("href", "../" + href);
+                }
+            });
+
+        } catch (error) {
+            console.error("Navbar loading error:", error);
+        }
     }
 
     // Load Footer
     if (footer) {
-        const response = await fetch(`${basePath}components/footer.html`);
-        footer.innerHTML = await response.text();
+        try {
+            const response = await fetch(`${basePath}components/footer.html`);
 
-        // Fix footer image paths
-        footer.querySelectorAll("img").forEach(img => {
-            const src = img.getAttribute("src");
-
-            if (isSubPage && src && !src.startsWith("../")) {
-                img.setAttribute("src", "../" + src);
+            if (!response.ok) {
+                throw new Error("Failed to load footer");
             }
-        });
 
-        // Fix footer links
-        footer.querySelectorAll("a[href]").forEach(link => {
-            const href = link.getAttribute("href");
+            footer.innerHTML = await response.text();
 
-            if (
-                isSubPage &&
-                href &&
-                !href.startsWith("../") &&
-                !href.startsWith("http") &&
-                !href.startsWith("mailto:") &&
-                !href.startsWith("#")
-            ) {
-                link.setAttribute("href", "../" + href);
+            // Fix footer image paths
+            footer.querySelectorAll("img").forEach(img => {
+                const src = img.getAttribute("src");
+
+                if (isSubPage && src && !src.startsWith("../")) {
+                    img.setAttribute("src", "../" + src);
+                }
+            });
+
+            // Apply current theme to footer icons
+            if (typeof updateThemeIcons === "function") {
+                const currentTheme = document.body.classList.contains("dark-theme")
+                    ? "dark"
+                    : "light";
+
+                updateThemeIcons(currentTheme);
             }
-        });
+
+        } catch (error) {
+            console.error("Footer loading error:", error);
+        }
     }
 }
 
