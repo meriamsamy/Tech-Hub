@@ -166,6 +166,7 @@ function getModelRating(modelName) {
 
     return `⭐ ${average} / 5 (${ratedReviews.length} Ratings)`;
 }
+
 function displayModels(modelsToDisplay) {
 
     modelsList.innerHTML = "";
@@ -183,14 +184,15 @@ function displayModels(modelsToDisplay) {
 
         const modelCard = document.createElement("article");
 
-modelCard.className = "content-card item-card item-card--model";
+        modelCard.className = "content-card item-card item-card--model";
 
         modelCard.innerHTML = `
-        <img
-        src="${model.image}"
-        alt="${model.name}"
-        class="item-card__image"
-        >
+            <img
+                src="${model.image}"
+                alt="${model.name}"
+                class="item-card__image"
+            >
+
             <div class="item-card__header">
 
                 <span class="item-card__tag">
@@ -203,12 +205,13 @@ modelCard.className = "content-card item-card item-card--model";
 
             </div>
 
- <h3 class="item-card__title">
-    ${model.name}
-</h3>
+            <h3 class="item-card__title">
+                ${model.name}
+            </h3>
 
-<div class="model-card-rating" data-model="${model.name}">
-</div>
+            <div class="model-card-rating" data-model="${model.name}">
+            </div>
+
             <p class="item-card__authors">
                 Developed by ${model.company}
             </p>
@@ -232,21 +235,74 @@ modelCard.className = "content-card item-card item-card--model";
                     View Model ↗
                 </a>
 
+                <button class="item-card__button model-card-add-to-list">
+                    Add to List
+                </button>
+
             </div>
         `;
 
         modelsList.appendChild(modelCard);
+
         modelCard.querySelector(".model-card-rating").textContent =
-    getModelRating(model.name);
-modelCard.addEventListener("click", (event) => {
+            getModelRating(model.name);
 
-    if (event.target.closest("a")) {
-        return;
-    }
+        const addToListButton = modelCard.querySelector(".model-card-add-to-list");
 
-    openModelModal(model);
+        const savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
 
-});
+        const isSaved = savedModels.some(
+            savedModel => savedModel.name === model.name
+        );
+
+        addToListButton.textContent =
+            isSaved ? "Remove from List" : "Add to List";
+
+        addToListButton.addEventListener("click", (event) => {
+
+            event.stopPropagation();
+
+            let savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+
+            const modelExists = savedModels.some(
+                savedModel => savedModel.name === model.name
+            );
+
+            if (modelExists) {
+
+                savedModels = savedModels.filter(
+                    savedModel => savedModel.name !== model.name
+                );
+
+                addToListButton.textContent = "Add to List";
+
+            } else {
+
+                savedModels.push(model);
+
+                addToListButton.textContent = "Remove from List";
+            }
+
+            localStorage.setItem("myModels", JSON.stringify(savedModels));
+
+            const modalButton = document.querySelector(".model-add-to-list");
+
+            if (currentModel && currentModel.name === model.name) {
+                modalButton.textContent = addToListButton.textContent;
+            }
+
+        });
+
+        modelCard.addEventListener("click", (event) => {
+
+            if (event.target.closest("a") || event.target.closest("button")) {
+                return;
+            }
+
+            openModelModal(model);
+
+        });
+
     });
 
 }
@@ -415,19 +471,22 @@ function createModelModal() {
 
                 <p class="model-modal__company"></p>
 
-                <div class="model-modal__actions">
+            <div class="model-modal__actions">
 
-                    <a
-                        class="item-card__button model-modal__link"
-                        href="#"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        View Model ↗
-                    </a>
+    <a
+        class="item-card__button model-modal__link"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+    >
+        View Model ↗
+    </a>
 
-                </div>
+    <button class="item-card__button model-add-to-list">
+        Add to List
+    </button>
 
+            </div>
 <div class="model-modal__rating">
     <h3>Rating & Reviews</h3>
 
@@ -451,6 +510,37 @@ function createModelModal() {
     `;
 
     document.body.appendChild(modal);
+}
+function setupModelList() {
+
+    const addToListButton = document.querySelector(".model-add-to-list");
+
+    addToListButton.addEventListener("click", () => {
+
+        if (!currentModel) return;
+
+        let savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+
+        const modelExists = savedModels.some(
+            model => model.name === currentModel.name
+        );
+
+        if (modelExists) {
+            savedModels = savedModels.filter(
+                model => model.name !== currentModel.name
+            );
+
+            addToListButton.textContent = "Add to List";
+
+        } else {
+            savedModels.push(currentModel);
+
+            addToListButton.textContent = "Remove from List";
+        }
+
+        localStorage.setItem("myModels", JSON.stringify(savedModels));
+
+    });
 }
 // REVIEW FORM
 
@@ -629,7 +719,14 @@ document.querySelectorAll(".model-delete-review").forEach(button => {
 function openModelModal(model) {
 
     currentModel = model;
+const savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
 
+const isSaved = savedModels.some(
+    savedModel => savedModel.name === model.name
+);
+
+document.querySelector(".model-add-to-list").textContent =
+    isSaved ? "Remove from List" : "Add to List";
     const modal = document.getElementById("model-modal");
 
     modal.querySelector(".model-modal__title").textContent = model.name;
@@ -669,6 +766,7 @@ function setupModelModalEvents() {
 // 8. INITIALIZE MODEL MODAL
 
 createModelModal();
+setupModelList();
 createModelReviewForm();
 setupModelModalEvents();
 displayModels(models);
