@@ -12,6 +12,7 @@ async function loadComponent(containerId, componentPath) {
         console.error(error);
     }
 }
+
 function initFaqAccordion() {
     const entries = document.querySelectorAll(".faq-entry");
     if (!entries.length) return;
@@ -96,25 +97,25 @@ function initExploreMoreSlider() {
         {
             title: "Discoveries",
             link: "Explore<br/>What's Next",
-            left: "assets/img/img-papers.png",
-            center: "assets/img/img-discoveries.png",
-            right: "assets/img/img-ai.png",
+            left: "../assets/img/img-papers.png",
+            center: "../assets/img/img-discoveries.png",
+            right: "../assets/img/img-ai.png",
             indicatorX: 648
         },
         {
             title: "AI Models",
             link: "Browse<br/>All Models",
-            left: "assets/img/img-discoveries.png",
-            center: "assets/img/img-ai.png",
-            right: "assets/img/img-papers.png",
+            left: "../assets/img/img-discoveries.png",
+            center: "../assets/img/img-ai.png",
+            right: "../assets/img/img-papers.png",
             indicatorX: 760
         },
         {
             title: "Papers",
             link: "Read<br/>Latest Papers",
-            left: "assets/img/img-ai.png",
-            center: "assets/img/img-papers.png",
-            right: "assets/img/img-discoveries.png",
+            left: "../assets/img/img-ai.png",
+            center: "../assets/img/img-papers.png",
+            right: "../assets/img/img-discoveries.png",
             indicatorX: 875
         }
     ];
@@ -175,9 +176,14 @@ function initExploreMoreSlider() {
 
 document.addEventListener("DOMContentLoaded", async () => {
     await Promise.all([
-        loadComponent("navbar-container", "components/navbar.html"),
-        loadComponent("footer-container", "components/footer.html")
+        loadComponent("navbar-container", "../components/navbar.html"),
+        loadComponent("footer-container", "../components/footer.html")
     ]);
+
+    // Apply the saved theme to the newly loaded navbar and footer icons
+    if (typeof applyTheme === "function") {
+        applyTheme(localStorage.getItem("theme") || "dark");
+    }
 
     try {
         if (typeof initializeThemeToggle === "function") {

@@ -6,7 +6,7 @@
 .models-page {
     min-height: 100vh;
     padding: 60px 8% 100px;
-    background: var(--background-color);
+    background: var(--page-background);
     color: var(--primary-text);
     font-family: 'Manrope', sans-serif;
 }
@@ -112,105 +112,42 @@
 }
 
 /* ========================================
-    FOOTER ADJUSTMENTS
+    NAVBAR
 ======================================== */
 
-#footer-container {
-    width: 100%;
-    max-width: 100%;
-    overflow: hidden;
-    margin-top: 40px;
-}
-
-#footer-container .footer-container {
+#navbar-container {
     position: relative;
-    top: auto;
-    left: auto;
+    display: block;
     width: 100%;
-    max-width: 1308px;
-    height: 276px;
-    margin: 0 auto;
-}
-
-#footer-container .footer-main-background,
-#footer-container .footer-bottom-background {
-    width: 100%;
-}
-
-#footer-container .footer-page-link,
-#footer-container .footer-phone-number,
-#footer-container .footer-location-address,
-#footer-container .footer-email-link {
-    white-space: nowrap;
-}
-
-/* Hide Original Footer Bullets */
-
-#footer-container .footer-nav-bullet-1,
-#footer-container .footer-nav-bullet-2,
-#footer-container .footer-nav-bullet-3,
-#footer-container .footer-nav-bullet-4,
-#footer-container .footer-nav-bullet-5,
-#footer-container .footer-nav-bullet-6,
-#footer-container .footer-nav-bullet-7,
-#footer-container .footer-nav-bullet-8,
-#footer-container .footer-nav-bullet-9 {
-    display: none;
-}
-
-/* Footer Navigation Bullets */
-
-#footer-container .footer-page-link::before {
-    content: "";
-    display: inline-block;
-    width: 4px;
-    height: 4px;
-    margin-right: 8px;
-    background: var(--footer-text);
-    border-radius: 50%;
-    vertical-align: middle;
-}
-
-/* Social Media */
-
-#footer-container .social-media-container {
-    left: auto;
-    right: 5%;
+    height: 110px;
+    background-color: var(--navbar-background);
+    flex-shrink: 0;
 }
 
 /* ========================================
-    FOOTER CONTACT INFO
+    FOOTER
 ======================================== */
 
-#footer-container .footer-contact-info-heading {
-    left: 51.45%;
-    white-space: nowrap;
+#footer-container {
+    position: relative;
+    width: 100%;
+    height: 276px;
+    flex-shrink: 0;
 }
 
-#footer-container .footer-phone-icon-wrapper {
-    left: 51.45%;
-    top: 87px;
-    width: 16px;
-    height: 16px;
+#footer-container .footer-container {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
-#footer-container .footer-phone-number {
-    left: calc(51.45% + 26px);
-    width: auto;
-    white-space: nowrap;
-}
+/* Make Footer Background Full Width */
 
-#footer-container .footer-location-icon-wrapper {
-    left: 51.45%;
-    top: 134px;
-    width: 16px;
-    height: 16px;
-}
-
-#footer-container .footer-location-address {
-    left: calc(51.45% + 26px);
-    width: auto;
-    white-space: nowrap;
+#footer-container .footer-main-background,
+#footer-container .footer-bottom-background {
+    width: 100vw;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
 /* ========================================
@@ -239,6 +176,7 @@
     }
 
 }
+
 /* MODEL DETAILS MODAL */
 
 .model-modal {
@@ -277,7 +215,7 @@
 
     padding: 35px;
 
-background: var(--background-color);
+    background: var(--background-color);
     color: var(--primary-text);
 
     border: 1px solid var(--light-surface);
@@ -287,6 +225,7 @@ background: var(--background-color);
 
     animation: modalAppear 0.25s ease;
 }
+
 .model-modal__close {
     position: absolute;
     top: 15px;
@@ -338,6 +277,7 @@ background: var(--background-color);
 body.modal-open {
     overflow: hidden;
 }
+
 /* MODEL RATINGS */
 
 .model-modal__rating,
@@ -427,21 +367,4 @@ body.modal-open {
     color: var(--secondary-text);
     font-size: 14px;
     line-height: 1.6;
-}
-
-/* ========================================
-   MODELS PAGE - NAVBAR LIGHT MODE
-======================================== */
-
-body.light-theme .header-wrapper .logo-text,
-body.light-theme .header-wrapper .nav-link {
-    color: var(--primary-text);
-}
-
-body.light-theme .header-wrapper .cta-button {
-    background-color: var(--accent-color);
-}
-
-body.light-theme .header-wrapper .cta-button span {
-    color: #23262d;
 }
