@@ -1,6 +1,147 @@
-/* LOAD NAVBAR AND FOOTER */
+
+/* =========================================
+   CONFIGURATION
+========================================= */
+
+const PAPERS_API_URL = "http://localhost:5000/api/papers";
+
+let papers = [];
+
+const papersList = document.getElementById("papers-list");
+const paginationContainer = document.createElement("div");
+paginationContainer.className = "papers-pagination";
+
+papersList.insertAdjacentElement(
+    "afterend",
+    paginationContainer
+);
+
+let currentPaper = null;
+let currentPage = 1;
+const PAPERS_PER_PAGE = 10;
+
+let currentSearchQuery = "";
+let currentCategory = "all";
+let currentSort = "default";
+let totalPages = 1;
+
+/* =========================================
+   CATEGORY MAPPING
+========================================= */
+
+const categoryMapping = {
+    "cs.AI": {
+        name: "Artificial Intelligence",
+        slug: "artificial-intelligence"
+    },
+    "cs.LG": {
+        name: "Machine Learning",
+        slug: "deep-learning"
+    },
+    "cs.CL": {
+        name: "Natural Language Processing",
+        slug: "nlp"
+    },
+    "cs.CV": {
+        name: "Computer Vision",
+        slug: "computer-vision"
+    },
+    "cs.NE": {
+        name: "Neural Networks",
+        slug: "deep-learning"
+    },
+    "stat.ML": {
+        name: "Statistical Machine Learning",
+        slug: "deep-learning"
+    },
+    "cs.RO": {
+        name: "Robotics",
+        slug: "robotics"
+    },
+    "cs.CR": {
+        name: "Cryptography & Security",
+        slug: "cybersecurity"
+    },
+    "cs.HC": {
+        name: "Human-Computer Interaction",
+        slug: "human-computer-interaction"
+    }
+};
+const filterCategoryMapping = {
+    "machine-learning": ["cs.LG", "stat.ML"],
+    "deep-learning": ["cs.LG", "cs.NE", "stat.ML"],
+    "computer-vision": ["cs.CV"],
+    "nlp": ["cs.CL"],
+    "generative-ai": ["cs.AI"]
+};
+function getCategoryInfo(category) {
+    return categoryMapping[category] || {
+        name: category || "Other Research",
+        slug: category
+            ? category.toLowerCase().replace(/[^a-z0-9]+/g, "-")
+            : "all"
+    };
+}
+
+
+/* =========================================
+   MAP API DATA
+========================================= */
+
+function mapApiPaper(apiPaper) {
+
+    const authors = Array.isArray(apiPaper.authors)
+        ? apiPaper.authors.join(", ")
+        : apiPaper.authors || "Unknown authors";
+
+    const categoryInfo = getCategoryInfo(
+        apiPaper.primaryCategory
+    );
+
+    const sources = Array.isArray(apiPaper.sources)
+        ? [...new Set(
+            apiPaper.sources.map(source => source.name)
+        )]
+        : [];
+
+    const sourceDisplay = sources.length > 0
+        ? sources.map(source => {
+            if (source === "arxiv") return "arXiv";
+            if (source === "openalex") return "OpenAlex";
+
+            return source;
+        }).join(" + ")
+        : "Research";
+
+    const openAlexUrl = apiPaper.openalexId
+        ? `https://openalex.org/${apiPaper.openalexId}`
+        : null;
+
+    return {
+        ...apiPaper,
+
+        authors,
+
+        category: categoryInfo.name,
+        categorySlug: categoryInfo.slug,
+
+        source: sourceDisplay,
+
+        description: apiPaper.abstract || "No abstract available.",
+
+        url: apiPaper.pdfUrl || apiPaper.url || openAlexUrl || "#"
+    };
+}
+
+
+/* =========================================
+   LOAD NAVBAR AND FOOTER
+========================================= */
+
 async function loadPageComponents() {
+
     try {
+
         const navbarResponse = await fetch("../components/navbar.html");
         const footerResponse = await fetch("../components/footer.html");
 
@@ -10,49 +151,76 @@ async function loadPageComponents() {
 
         document.getElementById("header").innerHTML =
             await navbarResponse.text();
-            console.log("Navbar loaded successfully");
+
+        console.log("Navbar loaded successfully");
 
         document.getElementById("footer-container").innerHTML =
             await footerResponse.text();
-            console.log("Footer loaded successfully");
 
-            // Fix relative paths inside Navbar and Footer
-document.querySelectorAll(
-    "#header a, #footer-container a"
-).forEach(link => {
-    const href = link.getAttribute("href");
+        console.log("Footer loaded successfully");
 
-    if (href && !href.startsWith("http") &&
-        !href.startsWith("mailto:") &&
-        !href.startsWith("#")) {
-        link.setAttribute("href", "../" + href);
-    }
-});
 
-document.querySelectorAll(
-    "#header img, #footer-container img"
-).forEach(img => {
-    const src = img.getAttribute("src");
+        // Fix relative paths inside Navbar and Footer
 
-    if (src && !src.startsWith("http") &&
-        !src.startsWith("data:")) {
-        img.setAttribute("src", "../" + src);
-    }
-});
+        document.querySelectorAll(
+            "#header a, #footer-container a"
+        ).forEach(link => {
+
+            const href = link.getAttribute("href");
+
+            if (
+                href &&
+                !href.startsWith("http") &&
+                !href.startsWith("mailto:") &&
+                !href.startsWith("#")
+            ) {
+                link.setAttribute("href", "../" + href);
+            }
+
+        });
+
+
+        document.querySelectorAll(
+            "#header img, #footer-container img"
+        ).forEach(img => {
+
+            const src = img.getAttribute("src");
+
+            if (
+                src &&
+                !src.startsWith("http") &&
+                !src.startsWith("data:")
+            ) {
+                img.setAttribute("src", "../" + src);
+            }
+
+        });
 
 
     } catch (error) {
+
         console.error("Error loading Navbar/Footer:", error);
+
     }
+
 }
 
-/* LOAD SEARCH & FILTER COMPONENT */
+
+/* =========================================
+   LOAD SEARCH & FILTER COMPONENT
+========================================= */
 
 async function loadSearchFilter() {
-    const container = document.getElementById("papers-search-container");
+
+    const container = document.getElementById(
+        "papers-search-container"
+    );
 
     try {
-        const response = await fetch("../components/searching-filtering.html");
+
+        const response = await fetch(
+            "../components/searching-filtering.html"
+        );
 
         if (!response.ok) {
             throw new Error("Failed to load Search & Filter");
@@ -61,103 +229,190 @@ async function loadSearchFilter() {
         container.innerHTML = await response.text();
 
     } catch (error) {
-        console.error(error);
+
+        console.error("Error loading Search & Filter:", error);
+
+    }
+
+}
+
+
+/* =========================================
+   FETCH PAPERS FROM BACKEND
+========================================= */
+
+
+async function fetchPapers(page = 1) {
+
+    papersList.innerHTML = `
+        <p class="papers-empty">
+            Loading research papers...
+        </p>
+    `;
+
+    const selectedCategories = currentCategory === "all"
+    ? "all"
+    : filterCategoryMapping[currentCategory].join(",");
+
+const params = new URLSearchParams({
+    category: selectedCategories,
+    page: String(page),
+    limit: String(PAPERS_PER_PAGE),
+    sortOrder: "descending"
+});
+
+    if (currentSearchQuery.trim()) {
+        params.set("q", currentSearchQuery.trim());
+    }
+
+    // Newest is handled by the backend.
+    if (currentSort === "newest") {
+        params.set("sortBy", "submittedDate");
+    }
+
+    try {
+
+        const response = await fetch(
+            `${PAPERS_API_URL}?${params.toString()}`
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `Failed to fetch papers. Status: ${response.status}`
+            );
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !Array.isArray(result.data)) {
+            throw new Error("Invalid API response");
+        }
+
+        papers = result.data.map(mapApiPaper);
+
+        currentPage = result.pagination.page;
+        totalPages = result.pagination.totalPages;
+
+        console.log("Research papers loaded:", papers.length);
+        console.log("Pagination:", result.pagination);
+
+        const sortedPapers = sortPapersLocally(papers);
+
+        displayPapers(sortedPapers);
+        displayPagination();
+
+    } catch (error) {
+
+        console.error("Error fetching research papers:", error);
+
+        papersList.innerHTML = `
+            <p class="papers-empty">
+                Unable to load research papers.
+                Please try again later.
+            </p>
+        `;
+
     }
 }
-/* 1. RESEARCH PAPERS DATA */
 
 
-const papers = [
-    {
-        title: "Attention Is All You Need",
-        authors: "Ashish Vaswani, Noam Shazeer, Niki Parmar et al.",
-        year: 2017,
-        category: "Deep Learning",
-        source: "arXiv",
-        description:
-            "This paper introduces the Transformer architecture, using attention mechanisms instead of recurrent neural networks for sequence modeling.",
-        url: "https://arxiv.org/abs/1706.03762"
-    },
 
-    {
-        title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
-        authors: "Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova",
-        year: 2018,
-        category: "Natural Language Processing",
-        source: "arXiv",
-        description:
-            "BERT presents a method for pre-training deep bidirectional representations from unlabeled text to improve language understanding tasks.",
-        url: "https://arxiv.org/abs/1810.04805"
-    },
+/* =========================================
+   PAPER STORAGE KEY
+========================================= */
 
-    {
-        title: "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
-        authors: "Patrick Lewis et al.",
-        year: 2020,
-        category: "Generative AI",
-        source: "arXiv",
-        description:
-            "This research combines pre-trained language models with external retrieval systems to improve knowledge-intensive natural language tasks.",
-        url: "https://arxiv.org/abs/2005.11401"
-    },
+function getPaperKey(paper) {
 
-    {
-        title: "LoRA: Low-Rank Adaptation of Large Language Models",
-        authors: "Edward J. Hu et al.",
-        year: 2021,
-        category: "Large Language Models",
-        source: "arXiv",
-        description:
-            "LoRA introduces a parameter-efficient approach for adapting large language models by training low-rank matrices instead of all model parameters.",
-        url: "https://arxiv.org/abs/2106.09685"
-    },
+    return paper.url ||
+        paper.arxivId ||
+        paper.openalexId ||
+        paper._id;
 
-{
-    title: "ImageNet Classification with Deep Convolutional Neural Networks",
-    authors: "Alex Krizhevsky, Ilya Sutskever, Geoffrey E. Hinton",
-    year: 2012,
-    category: "Computer Vision",
-    source: "NeurIPS",
-    description:
-        "This paper introduces AlexNet, a deep convolutional neural network that achieved breakthrough results in large-scale image classification using ImageNet.",
-    url: "https://proceedings.neurips.cc/paper_files/paper/2012/file/c399862d3b9d6b76c8436e924a68c45b-Paper.pdf"
+}
+/* =========================================
+   SORT PAPERS LOCALLY
+========================================= */
+
+function sortPapersLocally(papersToSort) {
+
+    const allReviews = JSON.parse(
+        localStorage.getItem("paperReviews")
+    ) || {};
+
+    const sortedPapers = [...papersToSort];
+
+    if (currentSort === "rating") {
+
+        sortedPapers.sort((a, b) => {
+
+            const reviewsA = allReviews[getPaperKey(a)] || [];
+            const reviewsB = allReviews[getPaperKey(b)] || [];
+
+            const ratingsA = reviewsA.filter(r => r.rating > 0);
+            const ratingsB = reviewsB.filter(r => r.rating > 0);
+
+            const averageA = ratingsA.length
+                ? ratingsA.reduce((sum, r) => sum + r.rating, 0) / ratingsA.length
+                : 0;
+
+            const averageB = ratingsB.length
+                ? ratingsB.reduce((sum, r) => sum + r.rating, 0) / ratingsB.length
+                : 0;
+
+            return averageB - averageA;
+        });
+
+    } else if (currentSort === "reviews") {
+
+        sortedPapers.sort((a, b) => {
+
+            const reviewsA = allReviews[getPaperKey(a)] || [];
+            const reviewsB = allReviews[getPaperKey(b)] || [];
+
+            return reviewsB.length - reviewsA.length;
+        });
+
+    }
+
+    return sortedPapers;
 }
 
-];
 
-
-/* 2. GET PAPERS CONTAINER */
-
-const papersList = document.getElementById("papers-list");
-
-
-/* 3. DISPLAY PAPERS */
+/* =========================================
+   DISPLAY PAPERS
+========================================= */
 
 function displayPapers(papersToDisplay) {
 
-    // Clear previous cards
     papersList.innerHTML = "";
 
-    // Check if there are no papers
-    if (papersToDisplay.length === 0) {
+    if (!papersToDisplay || papersToDisplay.length === 0) {
+
         papersList.innerHTML = `
             <p class="papers-empty">
                 No research papers found.
             </p>
         `;
+
         return;
     }
 
-    // Loop through the papers array
-    papersToDisplay.forEach((paper) => {
+
+    papersToDisplay.forEach(paper => {
+
+        const paperKey = getPaperKey(paper);
+
         // Get reviews for current paper
+
         const allReviews = JSON.parse(
             localStorage.getItem("paperReviews")
         ) || {};
 
-        const paperReviews = allReviews[paper.url] || [];
+        const paperReviews = allReviews[paperKey] || [];
+
 
         // Calculate average rating
+
         const ratedReviews = paperReviews.filter(
             review => review.rating > 0
         );
@@ -175,52 +430,53 @@ function displayPapers(papersToDisplay) {
             ? `⭐ ${averageRating} (${ratedReviews.length} Ratings)`
             : "No ratings yet";
 
+
+        // Create paper card
+
         const paperCard = document.createElement("article");
 
-        paperCard.className = "content-card item-card item-card--paper";
+        paperCard.className =
+            "content-card item-card item-card--paper";
 
-        const categorySlugs = {
-            "Deep Learning": "deep-learning",
-            "Natural Language Processing": "nlp",
-            "Generative AI": "generative-ai",
-            "Large Language Models": "generative-ai",
-            "Computer Vision": "computer-vision"
-        };
+
+        // Search and filtering data
 
         paperCard.dataset.name = paper.title;
+
         paperCard.dataset.author = paper.authors;
-        paperCard.dataset.tags = `${paper.category} ${paper.source} ${paper.description}`;
+
+        paperCard.dataset.tags = [
+            paper.category,
+            paper.source,
+            paper.description,
+            ...(paper.categories || [])
+        ].join(" ");
+
         paperCard.dataset.type = "paper";
-        paperCard.dataset.category = categorySlugs[paper.category] || "all";
+
+        paperCard.dataset.category = paper.categorySlug;
+
         paperCard.dataset.rating = averageRating || "0";
+
+
+        // Create card structure
+
         paperCard.innerHTML = `
             <div class="item-card__header">
 
-                <span class="item-card__tag">
-                    ${paper.category}
-                </span>
+                <span class="item-card__tag paper-category"></span>
 
-                <span class="item-card__meta">
-                    ${paper.source} · ${paper.year}
-                </span>
+                <span class="item-card__meta paper-meta"></span>
 
             </div>
 
-            <h3 class="item-card__title">
-                ${paper.title}
-            </h3>
+            <h3 class="item-card__title paper-title"></h3>
 
-            <p class="item-card__authors">
-                ${paper.authors}
-            </p>
+            <p class="item-card__authors paper-authors"></p>
 
-            <p class="item-card__description">
-                ${paper.description}
-            </p>
+            <p class="item-card__description paper-description"></p>
 
-            <div class="paper-card__rating">
-                ${ratingDisplay}
-            </div>
+            <div class="paper-card__rating"></div>
 
             <div class="item-card__footer">
 
@@ -228,41 +484,157 @@ function displayPapers(papersToDisplay) {
                     Research Paper
                 </span>
 
-                <a
-                    href="${paper.url}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="item-card__button"
-                >
-                    Read Paper ↗
-                </a>
+                <div class="paper-card__actions">
+
+                    <a
+                        class="item-card__button paper-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Read Paper ↗
+                    </a>
+
+                    <a
+                        class="item-card__button openalex-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        hidden
+                    >
+                        View on OpenAlex ↗
+                    </a>
+
+                </div>
 
             </div>
         `;
 
-        papersList.appendChild(paperCard);
-        // Open paper details modal
-        paperCard.addEventListener("click", (event) => {
 
-            // Don't open modal when clicking Read Paper
-            if (event.target.closest(".item-card__button")) {
+        // Insert API data safely
+
+        paperCard.querySelector(".paper-category").textContent =
+            paper.category;
+
+        paperCard.querySelector(".paper-meta").textContent =
+            `${paper.source} · ${paper.year || "Unknown year"}`;
+
+        paperCard.querySelector(".paper-title").textContent =
+            paper.title;
+
+        paperCard.querySelector(".paper-authors").textContent =
+            paper.authors;
+
+        paperCard.querySelector(".paper-description").textContent =
+            paper.description;
+
+        paperCard.querySelector(".paper-card__rating").textContent =
+            ratingDisplay;
+
+
+        // Read Paper link
+
+        const paperLink = paperCard.querySelector(".paper-link");
+
+        paperLink.href = paper.url;
+
+
+        // OpenAlex alternative link
+
+        const openAlexLink = paperCard.querySelector(".openalex-link");
+
+if (paper.openalexId) {
+
+    openAlexLink.href =
+        `https://openalex.org/${paper.openalexId}`;
+
+    openAlexLink.style.display = "inline";
+
+} else {
+
+    openAlexLink.style.display = "none";
+
+}
+
+        papersList.appendChild(paperCard);
+
+
+        // Open paper details modal
+
+        paperCard.addEventListener("click", event => {
+
+            if (
+                event.target.closest(".paper-link") ||
+                event.target.closest(".openalex-link")
+            ) {
                 return;
             }
 
-    openPaperModal(paper);
+            openPaperModal(paper);
 
-});
+        });
 
     });
 
 }
 
-/* 4. PAPER DETAILS MODAL */
+/* =========================================
+   DISPLAY PAGINATION
+========================================= */
+
+function displayPagination() {
+
+    paginationContainer.innerHTML = "";
+
+    if (totalPages <= 1) {
+        return;
+    }
+
+    paginationContainer.innerHTML = `
+        <button
+            class="pagination-btn"
+            id="prev-page"
+            ${currentPage === 1 ? "disabled" : ""}
+        >
+            Previous
+        </button>
+
+        <span class="pagination-info">
+            Page ${currentPage} of ${totalPages}
+        </span>
+
+        <button
+            class="pagination-btn"
+            id="next-page"
+            ${currentPage === totalPages ? "disabled" : ""}
+        >
+            Next
+        </button>
+    `;
+
+    document.getElementById("prev-page")
+        .addEventListener("click", () => {
+            if (currentPage > 1) {
+                fetchPapers(currentPage - 1);
+            }
+        });
+
+    document.getElementById("next-page")
+        .addEventListener("click", () => {
+            if (currentPage < totalPages) {
+                fetchPapers(currentPage + 1);
+            }
+        });
+}
+
+/* =========================================
+   CREATE PAPER DETAILS MODAL
+========================================= */
 
 function createPaperModal() {
+
     const modal = document.createElement("div");
 
     modal.id = "paper-modal";
+
     modal.className = "paper-modal";
 
     modal.innerHTML = `
@@ -270,13 +642,14 @@ function createPaperModal() {
 
         <div class="paper-modal__content">
 
-            <button class="paper-modal__close" aria-label="Close modal">
+            <button
+                class="paper-modal__close"
+                aria-label="Close modal"
+            >
                 &times;
             </button>
 
             <div class="paper-modal__body">
-
-                
 
                 <h2 class="paper-modal__title"></h2>
 
@@ -285,21 +658,31 @@ function createPaperModal() {
                 <p class="paper-modal__description"></p>
 
                 <div class="paper-modal__actions">
-                    <button class="item-card__button" id="add-to-list-btn">
+
+                    <button
+                        class="item-card__button"
+                        id="add-to-list-btn"
+                    >
                         Add to List
                     </button>
 
-                    <button class="item-card__button" id="add-review-btn">
+                    <button
+                        class="item-card__button"
+                        id="add-review-btn"
+                    >
                         Add Review
                     </button>
+
                 </div>
 
                 <div class="paper-modal__comments">
+
                     <h3>Comments & Reviews</h3>
 
                     <div id="review-form-container"></div>
 
                     <div id="reviews-list"></div>
+
                 </div>
 
             </div>
@@ -309,232 +692,330 @@ function createPaperModal() {
 
     document.body.appendChild(modal);
 
+
     // Close modal
+
     modal.querySelector(".paper-modal__close")
         .addEventListener("click", closePaperModal);
 
     modal.querySelector(".paper-modal__overlay")
         .addEventListener("click", closePaperModal);
-    // Add Paper to My List
-modal.querySelector("#add-to-list-btn")
-    .addEventListener("click", () => {
-    const addToListButton = modal.querySelector("#add-to-list-btn");
 
-        if (!currentPaper) return;
 
-        let savedPapers = JSON.parse(
-            localStorage.getItem("myPapers")
-        ) || [];
+    /* ADD PAPER TO MY LIST */
 
-        const paperExists = savedPapers.some(
-            paper => paper.url === currentPaper.url
-        );
+    modal.querySelector("#add-to-list-btn")
+        .addEventListener("click", () => {
 
-        if (paperExists) {
-            savedPapers = savedPapers.filter(
-                paper => paper.url !== currentPaper.url
+            const addToListButton = modal.querySelector(
+                "#add-to-list-btn"
             );
 
-            addToListButton.textContent = "Add to List";
+            if (!currentPaper) return;
 
-            alert("Paper removed from your list!");
-
-        } else {
-            savedPapers.push(currentPaper);
-
-            addToListButton.textContent = "Remove from List";
-
-            alert("Paper added to your list!");
-        }
-
-        localStorage.setItem(
-            "myPapers",
-            JSON.stringify(savedPapers)
-        );
-    });
+            let savedPapers = JSON.parse(
+                localStorage.getItem("myPapers")
+            ) || [];
 
 
-// Show Review Form
-modal.querySelector("#add-review-btn")
-    .addEventListener("click", () => {
+            const paperExists = savedPapers.some(
+                paper => getPaperKey(paper) === getPaperKey(currentPaper)
+            );
 
-        const formContainer = modal.querySelector("#review-form-container");
 
-        formContainer.innerHTML = `
-            <form class="review-form" id="paper-review-form">
+            if (paperExists) {
 
-                <h4 class="review-form__title">Write Your Review</h4>
+                savedPapers = savedPapers.filter(
+                    paper => getPaperKey(paper) !== getPaperKey(currentPaper)
+                );
 
-                <div class="review-form__rating">
-                    <p>Your Rating</p>
+                addToListButton.textContent = "Add to List";
 
-                    <div class="review-stars">
-                        <button type="button" class="review-star" data-rating="1">★</button>
-                        <button type="button" class="review-star" data-rating="2">★</button>
-                        <button type="button" class="review-star" data-rating="3">★</button>
-                        <button type="button" class="review-star" data-rating="4">★</button>
-                        <button type="button" class="review-star" data-rating="5">★</button>
+                alert("Paper removed from your list!");
+
+            } else {
+
+                savedPapers.push(currentPaper);
+
+                addToListButton.textContent = "Remove from List";
+
+                alert("Paper added to your list!");
+
+            }
+
+
+            localStorage.setItem(
+                "myPapers",
+                JSON.stringify(savedPapers)
+            );
+
+        });
+
+
+    /* SHOW REVIEW FORM */
+
+    modal.querySelector("#add-review-btn")
+        .addEventListener("click", () => {
+
+            const formContainer = modal.querySelector(
+                "#review-form-container"
+            );
+
+
+            formContainer.innerHTML = `
+                <form class="review-form" id="paper-review-form">
+
+                    <h4 class="review-form__title">
+                        Write Your Review
+                    </h4>
+
+                    <div class="review-form__rating">
+
+                        <p>Your Rating</p>
+
+                        <div class="review-stars">
+
+                            <button type="button" class="review-star" data-rating="1">★</button>
+                            <button type="button" class="review-star" data-rating="2">★</button>
+                            <button type="button" class="review-star" data-rating="3">★</button>
+                            <button type="button" class="review-star" data-rating="4">★</button>
+                            <button type="button" class="review-star" data-rating="5">★</button>
+
+                        </div>
+
                     </div>
-                </div>
 
-                <div class="review-form__field">
-                    <label for="review-text">Your Review</label>
+                    <div class="review-form__field">
 
-                    <textarea
-                        id="review-text"
-                        placeholder="Share your thoughts about this paper..."
-                        
-                    ></textarea>
-                </div>
+                        <label for="review-text">
+                            Your Review
+                        </label>
 
-                <button type="submit" class="review-form__submit">
-                    Submit Review
-                </button>
+                        <textarea
+                            id="review-text"
+                            placeholder="Share your thoughts about this paper..."
+                        ></textarea>
 
-            </form>
-        `;
+                    </div>
 
-        // Star Rating Interaction
-        let selectedRating = 0;
+                    <button
+                        type="submit"
+                        class="review-form__submit"
+                    >
+                        Submit Review
+                    </button>
 
-        const stars = formContainer.querySelectorAll(".review-star");
+                </form>
+            `;
 
-        stars.forEach(star => {
-            star.addEventListener("click", () => {
 
-                selectedRating = Number(star.dataset.rating);
+            // Star Rating Interaction
 
-                stars.forEach(item => {
-                    const rating = Number(item.dataset.rating);
+            let selectedRating = 0;
 
-                    item.classList.toggle(
-                        "active",
-                        rating <= selectedRating
-                    );
+            const stars = formContainer.querySelectorAll(
+                ".review-star"
+            );
+
+            stars.forEach(star => {
+
+                star.addEventListener("click", () => {
+
+                    selectedRating = Number(star.dataset.rating);
+
+                    stars.forEach(item => {
+
+                        const rating = Number(item.dataset.rating);
+
+                        item.classList.toggle(
+                            "active",
+                            rating <= selectedRating
+                        );
+
+                    });
+
                 });
 
             });
+
+
+            // Submit Review
+
+            formContainer.querySelector("#paper-review-form")
+                .addEventListener("submit", event => {
+
+                    event.preventDefault();
+
+                    const reviewText = formContainer
+                        .querySelector("#review-text")
+                        .value.trim();
+
+
+                    if (selectedRating === 0 && !reviewText) {
+
+                        alert("Please add a rating or write a review!");
+
+                        return;
+
+                    }
+
+
+                    let allReviews = JSON.parse(
+                        localStorage.getItem("paperReviews")
+                    ) || {};
+
+
+                    const paperId = getPaperKey(currentPaper);
+
+                    if (!allReviews[paperId]) {
+                        allReviews[paperId] = [];
+                    }
+
+
+                    allReviews[paperId].push({
+
+                        rating: selectedRating,
+
+                        comment: reviewText,
+
+                        date: new Date().toLocaleDateString()
+
+                    });
+
+
+                    localStorage.setItem(
+                        "paperReviews",
+                        JSON.stringify(allReviews)
+                    );
+
+
+                    alert("Your review has been submitted!");
+
+                    formContainer.innerHTML = "";
+
+                    displayPapers(papers);
+
+                    displayReviews();
+
+                });
+
         });
-
-// Submit Review
-formContainer.querySelector("#paper-review-form")
-    .addEventListener("submit", (event) => {
-
-        event.preventDefault();
-
-        const reviewText = formContainer.querySelector("#review-text").value.trim();
-
-        if (selectedRating === 0 && !reviewText) {
-            alert("Please add a rating or write a review!");
-            return;
-        }
-
-        let allReviews = JSON.parse(
-            localStorage.getItem("paperReviews")
-        ) || {};
-
-        const paperId = currentPaper.url;
-
-        if (!allReviews[paperId]) {
-            allReviews[paperId] = [];
-        }
-
-        allReviews[paperId].push({
-            rating: selectedRating,
-            comment: reviewText,
-            date: new Date().toLocaleDateString()
-        });
-
-        localStorage.setItem(
-            "paperReviews",
-            JSON.stringify(allReviews)
-        );
-
-        alert("Your review has been submitted!");
-
-        formContainer.innerHTML = "";
-        displayPapers(papers);
-
-    });
-
-
-    });
-
 
 }
-let currentPaper = null;
+
+
+/* =========================================
+   OPEN PAPER MODAL
+========================================= */
+
 function openPaperModal(paper) {
+
     currentPaper = paper;
+
     const savedPapers = JSON.parse(
         localStorage.getItem("myPapers")
     ) || [];
 
+
     const isSaved = savedPapers.some(
-        savedPaper => savedPaper.url === paper.url
+        savedPaper =>
+            getPaperKey(savedPaper) === getPaperKey(paper)
     );
 
-        const addToListButton = document.getElementById("add-to-list-btn");
+
+    const addToListButton = document.getElementById(
+        "add-to-list-btn"
+    );
 
     addToListButton.textContent = isSaved
         ? "Remove from List"
         : "Add to List";
-    displayReviews();
+
+
     const modal = document.getElementById("paper-modal");
 
-    modal.querySelector(".paper-modal__title").textContent = paper.title;
-    modal.querySelector(".paper-modal__authors").textContent = paper.authors;
-    modal.querySelector(".paper-modal__description").textContent = paper.description;
+
+    modal.querySelector(".paper-modal__title").textContent =
+        paper.title;
+
+    modal.querySelector(".paper-modal__authors").textContent =
+        paper.authors;
+
+    modal.querySelector(".paper-modal__description").textContent =
+        paper.description;
+
+
+    displayReviews();
 
     modal.classList.add("active");
+
     document.body.classList.add("modal-open");
+
 }
+
+
+/* =========================================
+   CLOSE PAPER MODAL
+========================================= */
 
 function closePaperModal() {
-    document.getElementById("paper-modal").classList.remove("active");
+
+    document.getElementById("paper-modal")
+        .classList.remove("active");
+
     document.body.classList.remove("modal-open");
+
 }
 
-/* DISPLAY PAPER REVIEWS */
 
-
-/* DISPLAY PAPER REVIEWS */
+/* =========================================
+   DISPLAY PAPER REVIEWS
+========================================= */
 
 function displayReviews() {
+
     const reviewsList = document.getElementById("reviews-list");
 
     const allReviews = JSON.parse(
         localStorage.getItem("paperReviews")
     ) || {};
 
-    const paperReviews = allReviews[currentPaper.url] || [];
+
+    const paperReviews = allReviews[
+        getPaperKey(currentPaper)
+    ] || [];
+
 
     reviewsList.innerHTML = "";
 
+
     if (paperReviews.length === 0) {
+
         reviewsList.innerHTML = `
             <p class="profile-empty">
                 No reviews yet. Be the first to review this paper!
             </p>
         `;
+
         return;
+
     }
 
+
     paperReviews.forEach((review, index) => {
+
         const reviewCard = document.createElement("div");
 
         reviewCard.className = "review-card";
 
+
         reviewCard.innerHTML = `
             <div class="review-card__header">
-                <span class="review-card__stars">
-                    ${review.rating
-                        ? "★".repeat(review.rating) + "☆".repeat(5 - review.rating)
-                        : ""}
-                </span>
 
-                <span class="review-card__date">
-                    ${review.date}
-                </span>
+                <span class="review-card__stars"></span>
+
+                <span class="review-card__date"></span>
+
             </div>
 
             <p class="review-card__comment"></p>
@@ -544,16 +1025,35 @@ function displayReviews() {
             </button>
         `;
 
-        // Display comment only if it exists
-        const commentElement = reviewCard.querySelector(".review-card__comment");
+
+        reviewCard.querySelector(".review-card__stars")
+            .textContent = review.rating
+                ? "★".repeat(review.rating) +
+                  "☆".repeat(5 - review.rating)
+                : "";
+
+
+        reviewCard.querySelector(".review-card__date")
+            .textContent = review.date;
+
+
+        const commentElement = reviewCard.querySelector(
+            ".review-card__comment"
+        );
 
         if (review.comment) {
+
             commentElement.textContent = review.comment;
+
         } else {
+
             commentElement.remove();
+
         }
 
+
         // Delete Review
+
         reviewCard.querySelector(".review-card__delete")
             .addEventListener("click", () => {
 
@@ -561,7 +1061,11 @@ function displayReviews() {
                     localStorage.getItem("paperReviews")
                 ) || {};
 
-                updatedReviews[currentPaper.url].splice(index, 1);
+
+                updatedReviews[
+                    getPaperKey(currentPaper)
+                ].splice(index, 1);
+
 
                 localStorage.setItem(
                     "paperReviews",
@@ -570,29 +1074,85 @@ function displayReviews() {
 
 
                 displayReviews();
+
                 displayPapers(papers);
+
             });
 
+
         reviewsList.appendChild(reviewCard);
+
+    });
+
+}
+
+function initializePaperSearchAndSort() {
+
+    const searchInput = document.getElementById("searchInput");
+    const sortFilter = document.getElementById("sortFilter");
+    const categoryFilter = document.getElementById("categoryFilter");
+
+    let searchDebounceTimer;
+
+    // Backend search
+    if (searchInput) {
+        searchInput.addEventListener("input", () => {
+
+            clearTimeout(searchDebounceTimer);
+
+            currentSearchQuery = searchInput.value.trim();
+
+            searchDebounceTimer = setTimeout(() => {
+                fetchPapers(1);
+            }, 400);
+
+        });
+    }
+// Category filtering
+if (categoryFilter) {
+    categoryFilter.addEventListener("change", () => {
+
+        currentCategory = categoryFilter.value;
+
+        fetchPapers(1);
+
     });
 }
+    // Sorting
+    if (sortFilter) {
+    sortFilter.addEventListener("change", () => {
+
+        currentSort = sortFilter.value;
+
+        if (currentSort === "default" || currentSort === "newest") {
+            fetchPapers(1);
+        } else {
+            displayPapers(sortPapersLocally(papers));
+        }
+
+    });
+}
+    }
 
 
 
-/* 4. INITIALIZE PAPERS PAGE */
+/* =========================================
+   INITIALIZE PAPERS PAGE
+========================================= */
 
 async function initializePapersPage() {
-    await loadPageComponents();
 
+    await loadPageComponents();
     await loadSearchFilter();
+
     createPaperModal();
 
-    displayPapers(papers);
+    initializePaperSearchAndSort();
 
-    const searchScript = document.createElement("script");
-    searchScript.src = "../js/searching-filtering.js";
-    document.body.appendChild(searchScript);
+    await fetchPapers();
 }
 
-document.addEventListener("DOMContentLoaded", initializePapersPage);
-
+document.addEventListener(
+    "DOMContentLoaded",
+    initializePapersPage
+);
