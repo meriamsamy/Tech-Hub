@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>profile page | Tech Hub</title>
+
+    <!-- Global Styles -->
+    <link rel="stylesheet" href="../css/globals.css" />
+
+    <!-- Theme Styles -->
+    <link rel="stylesheet" href="../css/themes.css" />
+
+    <link rel="stylesheet" href="../css/components/navbar.css" />
+    <link rel="stylesheet" href="../css/components/footer.css" />
+    <link rel="stylesheet" href="../css/components/item-card.css" />
+    <link rel="stylesheet" href="../css/components/search-bar.css" />
+    <link rel="stylesheet" href="../css/components/filter.css" />
+    <link rel="stylesheet" href="../css/pages-css/profile.css" />
+  </head>
+  <body class="dark-theme">
+    <div class="page-shell">
+      <div id="header"></div>
+
+      <main>
+        <!-- Main profile card -->
+        <section class="profile-card">
+          <div class="profile-top">
+            <div class="user-info">
+              <div class="avatar" aria-label="User avatar placeholder">
+                <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+                  <circle cx="32" cy="21" r="10"></circle>
+                  <path d="M13 54c1.5-11 8.5-17 19-17s17.5 6 19 17"></path>
+                </svg>
+              </div>
+
+              <div class="user-copy">
+                <p class="small-label">MEMBER PROFILE</p>
+                <h2 id="user-name">user name</h2>
+                <p class="user-meta">
+                  AI Engineer <span>•</span> Alexandria, Egypt
+                </p>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              <a class="button button-outline" href="#">Settings</a>
+              <a class="button button-dark" href="#">Edit Profile</a>
+            </div>
+          </div>
+
+          <div class="profile-divider"></div>
+
+          <div class="about-section">
+            <div class="section-heading">
+              <div>
+                <p class="small-label">GET TO KNOW ME</p>
+                <h3>About Me</h3>
+              </div>
+              <span class="heading-mark">01</span>
+            </div>
+            <p class="bio">
+              Short bio and personal information goes here. Tell the community a
+              little about your interests, experience, and what you are working
+              on.
+            </p>
+          </div>
+
+          <div class="skills-section">
+            <div class="section-heading">
+              <div>
+                <p class="small-label">WHAT I WORK WITH</p>
+                <h3>Skills</h3>
+              </div>
+              <span class="heading-mark">02</span>
+            </div>
+
+            <div class="skill-list">
+              <span class="skill-tag">AI</span>
+              <span class="skill-tag">Machine Learning</span>
+              <span class="skill-tag">Python</span>
+              <span class="skill-tag">Web Development</span>
+              <span class="skill-tag">Deep Learning</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- User collections -->
+        <section class="collections" aria-label="Your collections">
+          <article class="collection-card models-card">
+            <div class="collection-topline">
+              <span class="collection-number">03 / COLLECTION</span>
+              <span class="collection-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32">
+                  <path
+                    d="M16 4v24M16 9l-6-4M16 14l7-5M16 20l-7 5M16 23l7 4"
+                  ></path>
+                  <circle cx="9" cy="5" r="2"></circle>
+                  <circle cx="24" cy="8" r="2"></circle>
+                  <circle cx="8" cy="26" r="2"></circle>
+                  <circle cx="24" cy="27" r="2"></circle>
+                  <circle cx="16" cy="16" r="3"></circle>
+                </svg>
+              </span>
+            </div>
+            <h3>My Models</h3>
+            <p class="collection-description">
+              Your published and saved AI models.
+            </p>
+            <div class="collection-footer">
+              <span class="item-count">0 Models</span>
+              <a class="text-link" href="#">View All <span>↗</span></a>
+            </div>
+          </article>
+
+          <article class="collection-card papers-card">
+            <div class="collection-topline">
+              <span class="collection-number">04 / COLLECTION</span>
+              <span class="collection-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32">
+                  <path d="M9 4h10l6 6v18H9z"></path>
+                  <path d="M19 4v7h6M13 17h8M13 21h8"></path>
+                </svg>
+              </span>
+            </div>
+            <h3>My Papers</h3>
+            <p class="collection-description">Research papers you have added</p>
+            <div class="collection-footer">
+              <span class="item-count">0 Papers</span>
+              <a class="text-link" href="#">View All <span>↗</span></a>
+            </div>
+          </article>
+        </section>
+
+        <footer class="footer">
+          <div id="footer-container"></div>
+        </footer>
+      </main>
+    </div>
+    <script src="../js/theme.js"></script>
+    <script src="../js/pages-js/profile.js"></script>
+  </body>
+</html>
