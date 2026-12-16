@@ -87,9 +87,9 @@ app.delete(
 );
 // ===== Member 5 — Accounts collection (second collection) — PLACEHOLDER ===
 // Spec: GET all (Community Users page) + POST create. Never return password hashes.
-app.use('/api/accounts', notImplemented('Member 5: Accounts collection (second collection) is not implemented yet.'));
-// Member 5 — Authentication. Suggested: POST /api/auth/signup, POST /api/auth/login
-app.use('/api/auth', notImplemented('Member 5: Authentication (sign-up / login) is not implemented yet.'));
+const accountsRouter = require('./routes/auth');
+app.use('/api/users', accountsRouter);
+app.use('/api/auth', accountsRouter);
 
 // ===== Member 6 — Landing page data — PLACEHOLDER (optional) ===============
 // The landing page may simply call GET /api/lists; delete this line if no endpoint of its own is needed.
@@ -101,6 +101,8 @@ app.use('/api/profile/lists', notImplemented('Member 7: Profile — manage lists
 
 // Members 4 (Community Listing/Details) and 5 (Community Users) mainly work in the
 // frontend and consume /api/lists and /api/accounts.
+app.use(express.static(path.join(__dirname, "../frontend")));
+app.use("/api/users", require("./routes/auth"));
 
 // Unknown /api/... paths -> JSON 404
 app.use('/api', notFoundHandler);

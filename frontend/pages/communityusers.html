@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community Users</title>
+    <link rel="stylesheet" href="../css/globals.css">
+    <link rel="stylesheet" href="../css/themes.css">
+    <link rel="stylesheet" href="../css/pages-css/communityusers.css">
+    <link rel="stylesheet" href="../css/components/navbar.css">
+    <link rel="stylesheet" href="../css/components/footer.css">
+</head>
+<body class="dark-theme">
+    <div id="header"></div>
+
+    <div id="holder">
+        <h1 id="main_title">Community Users</h1>
+        <h4 id="title_description">Meet the people in our community</h4>
+        <p id="users_status" role="status">Loading users...</p>
+        <div id="users_container"></div>
+    </div>
+
+    <div id="footer"></div>
+
+    <script>
+    async function loadHeaderFooter(selector, url) {
+      const res = await fetch(url);
+      if (res.ok) {
+        document.querySelector(selector).innerHTML = await res.text();
+      }
+    }
+
+    loadHeaderFooter('#header', '../components/navbar.html');
+    loadHeaderFooter('#footer', '../components/footer.html');
+  </script>
+</body>
+</html>

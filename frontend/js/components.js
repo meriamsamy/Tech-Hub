@@ -1,4 +1,125 @@
 // landing page components.js
+// ---------- Latest Paper & Latest Model cards ----------
+
+const API_BASE = "http://localhost:5000/api";
+
+// Only these two lines should change if the models endpoint ends up different.
+const LATEST_PAPER_URL = `${API_BASE}/papers?category=all&page=1&limit=1&sortBy=submittedDate&sortOrder=descending`;
+const LATEST_MODEL_URL = `${API_BASE}/models?limit=1&sortBy=createdAt&sortOrder=descending`;
+
+function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value ?? "";
+}
+
+function shorten(text, max = 170) {
+    if (!text) return "";
+    return text.length > max ? text.slice(0, max).trim() + "…" : text;
+}
+
+function formatDate(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+}
+
+// Fills one card. `prefix` is "latest-paper" or "latest-model".
+function fillLatestCard(prefix, item) {
+    setText(`${prefix}-title`, item.title);
+    setText(`${prefix}-meta`, item.meta);
+    setText(`${prefix}-date`, item.date);
+    setText(`${prefix}-text`, shorten(item.text));
+
+    const link = document.getElementById(`${prefix}-link`);
+    if (link) {
+        if (item.url) {
+            link.href = item.url;
+            link.hidden = false;
+        } else {
+            link.hidden = true;
+        }
+    }
+}
+
+function showCardMessage(prefix, title, text = "") {
+    fillLatestCard(prefix, { title, meta: "", date: "", text, url: null });
+}
+
+// Reads the first item no matter how the backend wraps the list.
+function extractFirst(result) {
+    if (Array.isArray(result)) return result[0];
+    const list = result?.data ?? result?.models ?? result?.items;
+    return Array.isArray(list) ? list[0] : null;
+}
+
+// ----- Paper -----
+function normalizePaper(p) {
+    const authors = Array.isArray(p.authors)
+        ? p.authors.slice(0, 3).join(", ")
+        : (p.authors || "");
+
+    const openAlexUrl = p.openalexId
+        ? `https://openalex.org/${p.openalexId}`
+        : null;
+
+    return {
+        title: p.title || "Untitled paper",
+        meta: [p.primaryCategory, authors].filter(Boolean).join(" · "),
+        date: formatDate(p.publishedDate) || (p.year ? String(p.year) : ""),
+        text: p.abstract || "No abstract available.",
+        url: openAlexUrl
+    };
+}
+
+async function loadLatestPaper() {
+    try {
+        const response = await fetch(LATEST_PAPER_URL);
+        if (!response.ok) throw new Error(`Status ${response.status}`);
+
+        const paper = extractFirst(await response.json());
+        if (!paper) return showCardMessage("latest-paper", "No papers yet", "Check back soon.");
+
+        fillLatestCard("latest-paper", normalizePaper(paper));
+    } catch (error) {
+        console.error("Latest paper failed:", error);
+        showCardMessage("latest-paper", "Couldn't load the latest paper", "Please try again later.");
+    }
+}
+
+// ----- Model -----
+function normalizeModel(m) {
+    const id = m.modelId || m.id;
+    return {
+        title: m.name || id || "Untitled model",
+        meta: [m.pipeline_tag || m.task || m.category, m.author || m.organization || m.owner]
+            .filter(Boolean).join(" · "),
+        date: formatDate(m.createdAt || m.lastModified || m.updatedAt),
+        text: m.description || m.summary || "No description available.",
+        url: m.url || m.link || (id ? `https://huggingface.co/${id}` : null)
+    };
+}
+
+async function loadLatestModel() {
+    try {
+        const response = await fetch(LATEST_MODEL_URL);
+
+        // 501 = the models API isn't built yet (current server.js placeholder)
+        if (response.status === 501) {
+            return showCardMessage("latest-model", "Coming soon", "The newest AI models will show up here.");
+        }
+        if (!response.ok) throw new Error(`Status ${response.status}`);
+
+        const model = extractFirst(await response.json());
+        if (!model) return showCardMessage("latest-model", "Coming soon", "The newest AI models will show up here.");
+
+        fillLatestCard("latest-model", normalizeModel(model));
+    } catch (error) {
+        console.error("Latest model failed:", error);
+        showCardMessage("latest-model", "Couldn't load the latest model", "Please try again later.");
+    }
+}
+
 
 async function loadComponent(containerId, componentPath) {
     const container = document.getElementById(containerId);
@@ -211,4 +332,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     initExploreMoreSlider();
     initTestimonialsSwap();
     initFaqAccordion();
+    loadLatestPaper();
+    loadLatestModel();
 });
