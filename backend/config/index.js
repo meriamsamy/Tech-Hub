@@ -60,4 +60,13 @@ module.exports = {
     ),
     limit: toInt(process.env.PAPER_SYNC_LIMIT, 5),
   },
+  // ---- Member 2: Hugging Face AI Models ----
+  huggingFace: {
+    baseUrl: process.env.HUGGINGFACE_API_URL || 'https://huggingface.co/api/models',
+    timeoutMs: toInt(process.env.HUGGINGFACE_TIMEOUT_MS, 10000),
+    cacheTtlMs: toInt(process.env.HUGGINGFACE_CACHE_TTL_MS, 300000),
+    defaultLimit: toInt(process.env.HUGGINGFACE_DEFAULT_LIMIT, 20),
+    maxLimit: toInt(process.env.HUGGINGFACE_MAX_LIMIT, 50),
+  },
+
 };

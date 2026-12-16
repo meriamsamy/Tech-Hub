@@ -72,73 +72,53 @@ loadPageComponents();
 
 // 1. AI MODELS DATA
 
-const models = [
-    {
-    name: "Llama 3.3 70B",
-    company: "Meta",
-    year: 2024,
-    category: "LLM",
-    image: "../assets/img/LLAMA.png",
-    description:
-        "A multilingual large language model designed for dialogue, text generation, and complex language tasks.",
-    url: "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct"
-    },
 
-    {
-        name: "Gemma 3 4B",
-        company: "Google",
-        year: 2025,
-        category: "Multimodal",
-        image: "../assets/img/Gemma.png",
-        description:
-            "A lightweight open model that can understand text and images, making it useful for different AI applications.",
-        url: "https://huggingface.co/google/gemma-3-4b-it"
-    },
+let models = [];
 
-    {
-        name: "Qwen3 14B",
-        company: "Alibaba",
-        year: 2025,
-        category: "LLM",
-        image: "../assets/img/Qwen.png",
-        description:
-            "A language model designed for reasoning, instruction following, coding, and multilingual tasks.",
-        url: "https://huggingface.co/Qwen/Qwen3-14B"
-    },
 
-    {
-        name: "DeepSeek-R1",
-        company: "DeepSeek",
-        year: 2025,
-        category: "Reasoning",
-        image: "../assets/img/Deepseek.png",
-        description:
-            "A reasoning-focused model designed to solve complex problems through step-by-step reasoning.",
-        url: "https://huggingface.co/deepseek-ai/DeepSeek-R1"
-    },
+function normalizeApiModel(apiModel) {
+    const id = apiModel.id.toLowerCase();
 
-    {
-        name: "Phi-4",
-        company: "Microsoft",
-        year: 2024,
-        category: "LLM",
-        image: "../assets/img/Phi4.png",
-        description:
-            "A compact language model developed for strong reasoning and performance in tasks such as mathematics and coding.",
-        url: "https://huggingface.co/microsoft/phi-4"
-    },
 
-    {
-        name: "gpt-oss-20b",
-        company: "OpenAI",
-        year: 2025,
-        category: "Reasoning",
-        image: "../assets/img/Gpt.png",
-        description:
-            "An open-weight reasoning model designed for efficient deployment and advanced text-based tasks.",
-        url: "https://huggingface.co/openai/gpt-oss-20b"
+    return {
+        id: apiModel.id,
+name: apiModel.name,
+        company: apiModel.author || "Unknown",
+        year: apiModel.lastModified
+            ? new Date(apiModel.lastModified).getFullYear()
+            : "N/A",
+category: apiModel.task || "Other",
+description: apiModel.description || "Description not provided by the developer.",
+        url: `https://huggingface.co/${apiModel.id}`,
+        downloads: apiModel.downloads || 0,
+        likes: apiModel.likes || 0
+    };
+}
+
+async function fetchModels() {
+    try {
+const response = await fetch("http://localhost:5000/api/models?limit=50");
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch models");
+        }
+
+        const result = await response.json();
+
+        models = result.data.map(normalizeApiModel);
+
+        displayModels(models);
+
+    } catch (error) {
+        console.error("Models loading error:", error);
+
+        modelsList.innerHTML = `
+            <p class="models-empty">
+                Failed to load AI models. Please try again later.
+            </p>
+        `;
     }
-];
+}
 
 
 // 2. GET MODELS CONTAINER
@@ -187,12 +167,6 @@ function displayModels(modelsToDisplay) {
         modelCard.className = "content-card item-card item-card--model";
 
         modelCard.innerHTML = `
-            <img
-                src="${model.image}"
-                alt="${model.name}"
-                class="item-card__image"
-            >
-
             <div class="item-card__header">
 
                 <span class="item-card__tag">
@@ -769,5 +743,9 @@ createModelModal();
 setupModelList();
 createModelReviewForm();
 setupModelModalEvents();
-displayModels(models);
-loadSearchFilter();
+async function initializeModelsPage() {
+    await fetchModels();
+    await loadSearchFilter();
+}
+
+initializeModelsPage();

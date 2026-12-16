@@ -36,7 +36,7 @@ app.get('/api/health', (req, res) => {
 
 // Controllers (logic lives in controllers/, services/, validators/, models/)
 const papersController = require('./controllers/papersController');
-// const modelsController = require('./controllers/modelsController');             // Member 2
+const modelsController = require('./controllers/modelsController');
 // const listsController = require('./controllers/listsController');               // Member 3
 // const accountsController = require('./controllers/accountsController');         // Member 5
 // const authController = require('./controllers/authController');                 // Member 5
@@ -55,8 +55,8 @@ app.get('/api/papers/*', papersController.getPaperById);
 
 // ===== Member 2 — AI Models (Hugging Face API) — PLACEHOLDER ===============
 // Suggested: GET /api/models (search / limit / pagination), GET /api/models/:id
-app.use('/api/models', notImplemented('Member 2: AI Models (Hugging Face API) is not implemented yet.'));
-
+app.get('/api/models/details', modelsController.getModelById);
+app.get('/api/models', modelsController.getModels);
 // ===== Member 3 — Lists collection, main collection (CRUD) — PLACEHOLDER ==
 // Spec: GET /api/lists (+ at least one filter, e.g. ?category=), GET /api/lists/:id,
 //       POST /api/lists, PUT /api/lists/:id, DELETE /api/lists/:id.

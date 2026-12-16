@@ -1,4 +1,3 @@
-
 /* =========================================
    CONFIGURATION
 ========================================= */
@@ -161,7 +160,7 @@ async function loadPageComponents() {
 
 
         // Fix relative paths inside Navbar and Footer
-
+/*
         document.querySelectorAll(
             "#header a, #footer-container a"
         ).forEach(link => {
@@ -195,7 +194,7 @@ async function loadPageComponents() {
             }
 
         });
-
+*/
 
     } catch (error) {
 
