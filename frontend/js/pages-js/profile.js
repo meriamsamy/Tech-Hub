@@ -1,63 +1,123 @@
-const PROFILE_KEY = "profileData";
 
 const API_BASE_URL = "http://localhost:5000/api";
+
 const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;
+const MY_PROFILE_ENDPOINT = `${API_BASE_URL}/profile/me`;
 
 let userLists = [];
+let currentProfile = null;
 
-const defaultProfile = {
-  name: "User Name",
-  role: "AI Engineer",
-  location: "Alexandria, Egypt",
-  bio: "Short bio and personal information goes here. Tell the community a little about your interests, experience, and what you are working on.",
-  skills: [
-    "AI",
-    "Machine Learning",
-    "Python",
-    "Web Development",
-    "Deep Learning",
-  ],
-};
+// ==========================================
+// Authentication & API Helpers
+// ==========================================
 
-function getStorage(key, defaultValue = []) {
-  try {
-    const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : defaultValue;
-  } catch (error) {
-    console.error(`Error reading ${key}:`, error);
-    return defaultValue;
-  }
+function getAuthToken() {
+  return (
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    localStorage.getItem("accessToken")
+  );
 }
 
-function saveStorage(key, data) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-    return true;
-  } catch (error) {
-    console.error(`Error saving ${key}:`, error);
-    alert("Unable to save your data.");
-    return false;
-  }
-}
+function getAuthHeaders() {
+  const token = getAuthToken();
 
-function loadProfileData() {
-  let profile = getStorage(PROFILE_KEY, null);
-
-  if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
-    profile = { ...defaultProfile };
-    saveStorage(PROFILE_KEY, profile);
-  }
-
-  return {
-    ...defaultProfile,
-    ...profile,
-    skills: Array.isArray(profile.skills)
-      ? profile.skills
-      : defaultProfile.skills,
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
   };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
 }
 
-let currentProfile = loadProfileData();
+async function apiRequest(url, options = {}) {
+  const token = getAuthToken();
+
+  if (!token) {
+    window.location.href = "../login.html";
+    throw new Error("You must login first.");
+  }
+
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...getAuthHeaders(),
+      ...options.headers,
+    },
+    credentials: "include",
+  });
+
+  let result = {};
+
+  try {
+    result = await response.json();
+  } catch {
+    // Response is not JSON.
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("Your session has expired. Please login again.");
+  }
+
+  if (!response.ok || result.success === false) {
+    throw new Error(
+      result.message ||
+      result.error?.message ||
+      `Request failed (${response.status})`
+    );
+  }
+
+  return result;
+}
+
+// ==========================================
+// Load Current User Profile
+// ==========================================
+
+function normalizeProfileResponse(result) {
+  return result?.data?.user ||
+         result?.data?.account ||
+         result?.data ||
+         result?.user ||
+         result;
+}
+
+async function loadProfile() {
+  try {
+    const result = await apiRequest(MY_PROFILE_ENDPOINT);
+
+    currentProfile = normalizeProfileResponse(result);
+
+    if (!currentProfile || typeof currentProfile !== "object") {
+      throw new Error("Invalid profile response.");
+    }
+
+    displayProfile();
+
+  } catch (error) {
+    console.error("Profile loading error:", error);
+
+    const nameElement = document.getElementById("user-name");
+
+    if (nameElement) {
+      nameElement.textContent = "Unable to load profile";
+    }
+
+    const bioElement = document.querySelector(".bio");
+
+    if (bioElement) {
+      bioElement.textContent = error.message;
+    }
+  }
+}
+
+// ==========================================
+// Components: Navbar & Footer
+// ==========================================
 
 async function loadComponent(container, path, name) {
   if (!container) {
@@ -78,6 +138,7 @@ async function loadComponent(container, path, name) {
 
     console.log(`${name} loaded successfully.`);
     return true;
+
   } catch (error) {
     console.error(`Error loading ${name}:`, error);
     return false;
@@ -90,18 +151,13 @@ function fixComponentPaths(container) {
 
     if (!href) return;
 
-    // Home is inside the same pages folder
     if (href === "index.html") {
       link.setAttribute("href", "index.html");
-    }
-
-    // Other pages are inside the root pages folder
-    else if (href.startsWith("pages/")) {
+    } else if (href.startsWith("pages/")) {
       link.setAttribute("href", "../" + href);
     }
   });
 
-  // Fix image paths
   container.querySelectorAll("img").forEach((img) => {
     ["src", "data-dark-src", "data-light-src"].forEach((attribute) => {
       const value = img.getAttribute(attribute);
@@ -115,7 +171,7 @@ function fixComponentPaths(container) {
     });
   });
 }
-// for nav&footer
+
 async function loadPageComponents() {
   const pageShell = document.querySelector(".page-shell");
 
@@ -138,39 +194,62 @@ async function loadPageComponents() {
     loadComponent(headerContainer, "../components/navbar.html", "Navbar"),
     loadComponent(footerContainer, "../components/footer.html", "Footer"),
   ]);
+
   const savedTheme = localStorage.getItem("theme") || "dark";
 
   applyTheme(savedTheme);
   updateThemeIcons(savedTheme);
 }
 
+// ==========================================
+// Display Current User Profile
+// ==========================================
+
 function displayProfile() {
+  if (!currentProfile) return;
+
   const nameElement = document.getElementById("user-name");
   const metaElement = document.querySelector(".user-meta");
   const bioElement = document.querySelector(".bio");
   const skillsContainer = document.querySelector(".skill-list");
 
+  const name =
+    currentProfile.name ||
+    currentProfile.fullName ||
+    currentProfile.username ||
+    "User";
+
+  const role = currentProfile.role || "";
+  const location = currentProfile.location || "";
+  const bio = currentProfile.bio || "No bio added yet.";
+
   if (nameElement) {
-    nameElement.textContent = currentProfile.name;
+    nameElement.textContent = name;
   }
 
   if (metaElement) {
-    metaElement.textContent = `${currentProfile.role} • ${currentProfile.location}`;
+    metaElement.textContent = [role, location]
+      .filter(Boolean)
+      .join(" • ") || "No additional information";
   }
 
   if (bioElement) {
-    bioElement.textContent = currentProfile.bio;
+    bioElement.textContent = bio;
   }
 
   if (skillsContainer) {
     skillsContainer.innerHTML = "";
 
-    if (currentProfile.skills.length === 0) {
+    const skills = Array.isArray(currentProfile.skills)
+      ? currentProfile.skills
+      : [];
+
+    if (skills.length === 0) {
       skillsContainer.textContent = "No skills added yet.";
       return;
     }
 
-    currentProfile.skills.forEach((skill) => {
+    skills.forEach((skill) => {
       const skillTag = document.createElement("span");
 
       skillTag.className = "skill-tag";
@@ -180,6 +259,10 @@ function displayProfile() {
     });
   }
 }
+
+// ==========================================
+// Modal
+// ==========================================
 
 function createModal() {
   if (document.getElementById("profile-modal")) return;
@@ -230,9 +313,9 @@ function openModal(content) {
 }
 
 function closeModal() {
-    document.getElementById("profile-modal")?.classList.remove("active");
+  document.getElementById("profile-modal")?.classList.remove("active");
 
-    document.body.classList.remove("profile-modal-open");
+  document.body.classList.remove("profile-modal-open");
 }
 
 function escapeHTML(value) {
@@ -245,12 +328,23 @@ function escapeHTML(value) {
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#039;",
-      })[char],
+      })[char]
   );
 }
 
+// ==========================================
+// Edit Profile
+// ==========================================
+
 function editProfile() {
-  const skillsValue = currentProfile.skills.join(", ");
+  if (!currentProfile) {
+    alert("Profile information is not available.");
+    return;
+  }
+
+  const skillsValue = Array.isArray(currentProfile.skills)
+    ? currentProfile.skills.join(", ")
+    : "";
 
   openModal(`
     <p class="small-label">PERSONAL INFORMATION</p>
@@ -269,7 +363,7 @@ function editProfile() {
           type="text"
           id="edit-name"
           name="name"
-          value="${escapeHTML(currentProfile.name)}"
+          value="${escapeHTML(currentProfile.name || currentProfile.fullName || currentProfile.username || "")}"
           required
         >
       </div>
@@ -282,7 +376,7 @@ function editProfile() {
             type="text"
             id="edit-role"
             name="role"
-            value="${escapeHTML(currentProfile.role)}"
+            value="${escapeHTML(currentProfile.role || "")}"
           >
         </div>
 
@@ -292,7 +386,7 @@ function editProfile() {
             type="text"
             id="edit-location"
             name="location"
-            value="${escapeHTML(currentProfile.location)}"
+            value="${escapeHTML(currentProfile.location || "")}"
           >
         </div>
 
@@ -304,7 +398,7 @@ function editProfile() {
           id="edit-bio"
           name="bio"
           rows="4"
-        >${escapeHTML(currentProfile.bio)}</textarea>
+        >${escapeHTML(currentProfile.bio || "")}</textarea>
       </div>
 
       <div class="profile-form__field">
@@ -329,7 +423,8 @@ function editProfile() {
 
         <button
           type="submit"
-          class="button button-dark">
+          class="button button-dark"
+          id="save-profile">
           Save Changes
         </button>
 
@@ -338,12 +433,16 @@ function editProfile() {
     </form>
   `);
 
-  document.getElementById("cancel-edit").addEventListener("click", closeModal);
+  document.getElementById("cancel-edit")
+    .addEventListener("click", closeModal);
 
   document
     .getElementById("edit-profile-form")
-    .addEventListener("submit", (event) => {
+    .addEventListener("submit", async (event) => {
+
       event.preventDefault();
+
+      const saveButton = document.getElementById("save-profile");
 
       const formData = new FormData(event.currentTarget);
 
@@ -357,7 +456,7 @@ function editProfile() {
           .get("skills")
           .split(",")
           .map((skill) => skill.trim())
-          .filter((skill) => skill !== ""),
+          .filter(Boolean),
       };
 
       if (!updatedProfile.name) {
@@ -365,13 +464,40 @@ function editProfile() {
         return;
       }
 
-      if (saveStorage(PROFILE_KEY, updatedProfile)) {
-        currentProfile = updatedProfile;
-        displayProfile();
+      try {
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+
+        const result = await apiRequest(MY_PROFILE_ENDPOINT, {
+          method: "PUT",
+          body: JSON.stringify(updatedProfile),
+        });
+
+        currentProfile = normalizeProfileResponse(result);
+
+        // If the backend returns no updated profile,
+        // reload the latest data from the server.
+        if (!currentProfile || typeof currentProfile !== "object") {
+          await loadProfile();
+        } else {
+          displayProfile();
+        }
+
         closeModal();
+
+      } catch (error) {
+        console.error("Profile update error:", error);
+        alert(error.message || "Could not update profile.");
+
+        saveButton.disabled = false;
+        saveButton.textContent = "Save Changes";
       }
     });
 }
+
+// ==========================================
+// Settings
+// ==========================================
 
 function openSettings() {
   openModal(`
@@ -387,7 +513,7 @@ function openSettings() {
 
       <div>
         <strong>Profile Information</strong>
-        <p>Your profile information is saved locally.</p>
+        <p>Your profile information is managed through your account.</p>
       </div>
 
       <div>
@@ -397,27 +523,20 @@ function openSettings() {
 
       <div>
         <strong>Account Security</strong>
-        <p>Account authentication will be connected to the backend later.</p>
+        <p>Account authentication is managed by the backend.</p>
       </div>
 
     </div>
   `);
 }
 
-function getAuthHeaders() {
-  // Update the key here if the authentication team chooses a different token key.
-  const token =
-    localStorage.getItem("token") ||
-    localStorage.getItem("authToken") ||
-    localStorage.getItem("accessToken");
-
-  const headers = { Accept: "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  return headers;
-}
+// ==========================================
+// List Helpers
+// ==========================================
 
 function getListItemName(item) {
   const source = item.paper || item.model || item;
+
   return (
     source.title ||
     source.name ||
@@ -430,18 +549,32 @@ function getListItemName(item) {
 
 function getListItemDescription(item) {
   const source = item.paper || item.model || item;
-  return source.description || item.description || "No description available.";
+
+  return source.description ||
+    item.description ||
+    "No description available.";
 }
 
 function getListItemUrl(item) {
   const source = item.paper || item.model || item;
+
   const candidate =
-    source.url || source.link || source.model_url || item.url || item.link || "";
+    source.url ||
+    source.link ||
+    source.model_url ||
+    item.url ||
+    item.link ||
+    "";
+
   if (!candidate) return "";
 
   try {
     const parsed = new URL(candidate, window.location.origin);
-    return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+
+    return ["http:", "https:"].includes(parsed.protocol)
+      ? parsed.href
+      : "";
+
   } catch {
     return "";
   }
@@ -449,41 +582,58 @@ function getListItemUrl(item) {
 
 function normalizeListResponse(payload) {
   const data = payload?.data ?? payload?.lists ?? payload;
+
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.lists)) return data.lists;
+
   return [];
 }
 
+// ==========================================
+// Lists Loading & Rendering
+// ==========================================
+
 function renderListsLoading() {
   const container = document.getElementById("user-lists");
+
   if (container) {
-    container.innerHTML = '<p class="profile-empty">Loading your lists...</p>';
+    container.innerHTML =
+      '<p class="profile-empty">Loading your lists...</p>';
   }
 }
 
 function renderListsError(message) {
   const container = document.getElementById("user-lists");
+
   if (!container) return;
 
   container.innerHTML = `
     <div class="profile-error">
       <p>${escapeHTML(message)}</p>
-      <button type="button" class="text-link collection-card__view" id="retry-load-lists">
+
+      <button
+        type="button"
+        class="text-link collection-card__view"
+        id="retry-load-lists">
         Try again ↻
       </button>
     </div>
   `;
 
-  document.getElementById("retry-load-lists")?.addEventListener("click", loadMyLists);
+  document
+    .getElementById("retry-load-lists")
+    ?.addEventListener("click", loadMyLists);
 }
 
 function renderMyLists() {
   const container = document.getElementById("user-lists");
   const count = document.getElementById("lists-count");
+
   if (!container) return;
 
   if (count) {
-    count.textContent = `${userLists.length} ${userLists.length === 1 ? "LIST" : "LISTS"}`;
+    count.textContent =
+      `${userLists.length} ${userLists.length === 1 ? "LIST" : "LISTS"}`;
   }
 
   if (userLists.length === 0) {
@@ -493,6 +643,7 @@ function renderMyLists() {
         <p>Your saved papers and AI models will appear here once you create your first list.</p>
       </div>
     `;
+
     return;
   }
 
@@ -501,127 +652,199 @@ function renderMyLists() {
     const title = list.title || "Untitled list";
     const description = list.description || "No description added.";
     const category = list.category || "Mixed";
-    const visibility = String(list.visibility || (list.isPublic ? "public" : "private")).toLowerCase();
+
+    const visibility = String(
+      list.visibility || (list.isPublic ? "public" : "private")
+    ).toLowerCase();
+
     const isPublic = visibility === "public";
+
     const items = Array.isArray(list.items) ? list.items : [];
 
     return `
       <article class="collection-card" data-list-id="${escapeHTML(id)}">
+
         <div class="collection-card__main">
+
           <div class="collection-card__content">
+
             <div class="collection-card__meta">
-              <span class="collection-card__badge ${isPublic ? "collection-card__badge--public" : "collection-card__badge--private"}">
+
+              <span class="collection-card__badge ${
+                isPublic
+                  ? "collection-card__badge--public"
+                  : "collection-card__badge--private"
+              }">
                 ${isPublic ? "● Public" : "🔒 Private"}
               </span>
-              <span class="collection-card__category">${escapeHTML(category)}</span>
-              <span class="collection-number">${String(index + 1).padStart(2, "0")} / LIST</span>
+
+              <span class="collection-card__category">
+                ${escapeHTML(category)}
+              </span>
+
+              <span class="collection-number">
+                ${String(index + 1).padStart(2, "0")} / LIST
+              </span>
+
             </div>
+
             <h3>${escapeHTML(title)}</h3>
-            <p class="collection-description">${escapeHTML(description)}</p>
+
+            <p class="collection-description">
+              ${escapeHTML(description)}
+            </p>
+
           </div>
+
         </div>
+
         <div class="collection-card__footer">
-          <span class="collection-card__count">${items.length} ${items.length === 1 ? "Item" : "Items"}</span>
-          <button type="button" class="text-link collection-card__view" data-action="view-list" data-list-id="${escapeHTML(id)}">
+
+          <span class="collection-card__count">
+            ${items.length} ${items.length === 1 ? "Item" : "Items"}
+          </span>
+
+          <button
+            type="button"
+            class="text-link collection-card__view"
+            data-action="view-list"
+            data-list-id="${escapeHTML(id)}">
             View List <span aria-hidden="true">↗</span>
           </button>
+
         </div>
+
       </article>
     `;
   }).join("");
 
-  container.querySelectorAll('[data-action="view-list"]').forEach((button) => {
-    button.addEventListener("click", () => {
-      const selectedList = userLists.find(
-        (list) => String(list._id || list.id) === button.dataset.listId
-      );
-      if (selectedList) displayListDetails(selectedList);
+  container
+    .querySelectorAll('[data-action="view-list"]')
+    .forEach((button) => {
+
+      button.addEventListener("click", () => {
+
+        const selectedList = userLists.find(
+          (list) =>
+            String(list._id || list.id) === button.dataset.listId
+        );
+
+        if (selectedList) {
+          displayListDetails(selectedList);
+        }
+      });
     });
-  });
 }
 
 async function loadMyLists() {
   renderListsLoading();
 
   try {
-    const response = await fetch(MY_LISTS_ENDPOINT, {
-      method: "GET",
-      headers: getAuthHeaders(),
-      credentials: "include",
-    });
+    const result = await apiRequest(MY_LISTS_ENDPOINT);
 
-    let payload = {};
-    try {
-      payload = await response.json();
-    } catch {
-      // A non-JSON response is reported below using the HTTP status.
-    }
+    userLists = normalizeListResponse(result);
 
-    if (!response.ok) {
-      const serverMessage =
-        payload?.error?.message ||
-        payload?.message ||
-        (response.status === 501
-          ? "The profile lists API is not implemented in the backend yet. Ask the backend team to implement GET /api/profile/lists."
-          : `Could not load your lists (HTTP ${response.status}).`);
-      throw new Error(serverMessage);
-    }
-
-    if (payload.success === false) {
-      throw new Error(payload.message || payload.error?.message || "Could not load your lists.");
-    }
-
-    userLists = normalizeListResponse(payload);
     renderMyLists();
+
   } catch (error) {
     console.error("Failed to load profile lists:", error);
+
     renderListsError(
-      error.message || "Unable to connect to the server. Make sure the backend is running."
+      error.message ||
+      "Unable to connect to the server. Make sure the backend is running."
     );
   }
 }
 
+// ==========================================
+// List Details
+// ==========================================
+
 function displayListDetails(list) {
   const items = Array.isArray(list.items) ? list.items : [];
+
   const itemCards = items.map((item) => {
+
     const name = getListItemName(item);
     const description = getListItemDescription(item);
-    const itemType = item.itemType || item.type || item.category || "Saved item";
+
+    const itemType =
+      item.itemType ||
+      item.type ||
+      item.category ||
+      "Saved item";
+
     const url = getListItemUrl(item);
 
     return `
       <article class="saved-item">
-        <span class="saved-item__type">${escapeHTML(itemType)}</span>
+
+        <span class="saved-item__type">
+          ${escapeHTML(itemType)}
+        </span>
+
         <h3>${escapeHTML(name)}</h3>
+
         <p>${escapeHTML(description)}</p>
+
         ${
           url
-            ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="text-link saved-item__link">Open item ↗</a>`
+            ? `<a
+                href="${escapeHTML(url)}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-link saved-item__link">
+                Open item ↗
+              </a>`
             : ""
         }
+
       </article>
     `;
   }).join("");
 
-  const visibility = String(list.visibility || (list.isPublic ? "public" : "private")).toLowerCase();
+  const visibility = String(
+    list.visibility || (list.isPublic ? "public" : "private")
+  ).toLowerCase();
 
   openModal(`
-    <p class="small-label">YOUR COLLECTION · ${visibility === "public" ? "PUBLIC" : "PRIVATE"}</p>
-    <h2 class="profile-modal__title">${escapeHTML(list.title || "Untitled list")}</h2>
-    <p class="profile-modal__intro">${escapeHTML(list.description || "No description added.")}</p>
+    <p class="small-label">
+      YOUR COLLECTION · ${visibility === "public" ? "PUBLIC" : "PRIVATE"}
+    </p>
+
+    <h2 class="profile-modal__title">
+      ${escapeHTML(list.title || "Untitled list")}
+    </h2>
+
+    <p class="profile-modal__intro">
+      ${escapeHTML(list.description || "No description added.")}
+    </p>
+
     <div class="collection-items-heading">
+
       <h3>Saved Items</h3>
-      <span class="item-count">${items.length} ${items.length === 1 ? "Item" : "Items"}</span>
+
+      <span class="item-count">
+        ${items.length} ${items.length === 1 ? "Item" : "Items"}
+      </span>
+
     </div>
+
     <div class="saved-items-list">
+
       ${
         items.length
           ? itemCards
           : '<p class="profile-empty">This list is empty. Add papers or models to see them here.</p>'
       }
+
     </div>
   `);
 }
+
+// ==========================================
+// Mobile Menu
+// ==========================================
 
 function setupMobileMenu() {
   const header = document.getElementById("header");
@@ -634,32 +857,45 @@ function setupMobileMenu() {
   if (!menuButton || !navLinks) return;
 
   menuButton.addEventListener("click", () => {
+
     const isOpen = navLinks.classList.toggle("active");
 
     menuButton.setAttribute("aria-expanded", String(isOpen));
   });
 
   navLinks.querySelectorAll("a").forEach((link) => {
+
     link.addEventListener("click", () => {
+
       navLinks.classList.remove("active");
+
       menuButton.setAttribute("aria-expanded", "false");
     });
   });
 
   document.addEventListener("click", (event) => {
+
     if (!header.contains(event.target)) {
+
       navLinks.classList.remove("active");
+
       menuButton.setAttribute("aria-expanded", "false");
     }
   });
 }
 
+// ==========================================
+// Profile Buttons
+// ==========================================
+
 function setupProfileButtons() {
   const settingsButton = document.querySelector(
-    ".profile-actions .button-outline",
+    ".profile-actions .button-outline"
   );
 
-  const editButton = document.querySelector(".profile-actions .button-dark");
+  const editButton = document.querySelector(
+    ".profile-actions .button-dark"
+  );
 
   settingsButton?.addEventListener("click", (event) => {
     event.preventDefault();
@@ -672,33 +908,36 @@ function setupProfileButtons() {
   });
 }
 
-function listenToStorageChanges() {
-  window.addEventListener("storage", (event) => {
-    if (event.key === PROFILE_KEY) {
-      currentProfile = loadProfileData();
-      displayProfile();
-    }
-  });
-}
+// ==========================================
+// Initialize Profile Page
+// ==========================================
 
 async function initializeProfilePage() {
+
+  // Check authentication first.
+  if (!getAuthToken()) {
+    window.location.href = "../login.html";
+    return;
+  }
+
   await loadPageComponents();
-
-  currentProfile = loadProfileData();
-
-  displayProfile();
 
   createModal();
 
+  // Load the logged-in user's information.
+  await loadProfile();
+
+  // Load only the logged-in user's lists.
   await loadMyLists();
 
   setupProfileButtons();
 
   setupMobileMenu();
 
-  listenToStorageChanges();
-
   console.log("Tech Hub Profile Page Initialized Successfully");
 }
 
-document.addEventListener("DOMContentLoaded", initializeProfilePage);
+document.addEventListener(
+  "DOMContentLoaded",
+  initializeProfilePage
+);
