@@ -37,7 +37,7 @@ app.get('/api/health', (req, res) => {
 // Controllers (logic lives in controllers/, services/, validators/, models/)
 const papersController = require('./controllers/papersController');
 // const modelsController = require('./controllers/modelsController');             // Member 2
-// const listsController = require('./controllers/listsController');               // Member 3
+const listsController = require('./controllers/listsController');
 // const accountsController = require('./controllers/accountsController');         // Member 5
 // const authController = require('./controllers/authController');                 // Member 5
 // const landingController = require('./controllers/landingController');          // Member 6
@@ -61,8 +61,30 @@ app.use('/api/models', notImplemented('Member 2: AI Models (Hugging Face API) is
 // Spec: GET /api/lists (+ at least one filter, e.g. ?category=), GET /api/lists/:id,
 //       POST /api/lists, PUT /api/lists/:id, DELETE /api/lists/:id.
 // 400 for missing data or a wrong id, 404 if not found (throw ApiError, see utils/ApiError.js).
-app.use('/api/lists', notImplemented('Member 3: Lists collection CRUD (main collection) is not implemented yet.'));
+app.get(
+ '/api/lists',
+ listsController.getLists
+);
 
+app.get(
+ '/api/lists/:id',
+ listsController.getListById
+);
+
+app.post(
+ '/api/lists',
+ listsController.createList
+);
+
+app.put(
+ '/api/lists/:id',
+ listsController.updateList
+);
+
+app.delete(
+ '/api/lists/:id',
+ listsController.deleteList
+);
 // ===== Member 5 — Accounts collection (second collection) — PLACEHOLDER ===
 // Spec: GET all (Community Users page) + POST create. Never return password hashes.
 app.use('/api/accounts', notImplemented('Member 5: Accounts collection (second collection) is not implemented yet.'));
