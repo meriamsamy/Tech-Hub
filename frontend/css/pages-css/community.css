@@ -1,0 +1,350 @@
+/* =========================================
+   COMMUNITY + LIST DETAILS PAGES
+========================================= */
+
+/* 1. PAGE */
+
+.community-page {
+    width: 100%;
+    min-height: 100vh;
+    padding: 60px 8% 100px;
+
+    background: var(--page-background);
+    color: var(--primary-text);
+
+    font-family: 'Manrope', sans-serif;
+}
+
+/* 2. HERO */
+
+.community-hero {
+    max-width: 850px;
+    margin: 40px auto 70px;
+    text-align: center;
+}
+
+.community-hero__label {
+    margin-bottom: 20px;
+    color: var(--accent-color);
+
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+
+.community-hero h1 {
+    margin-bottom: 20px;
+
+    color: var(--primary-text);
+    font-family: 'Playfair Display SC', serif;
+    font-size: clamp(38px, 5vw, 64px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.community-hero__description {
+    max-width: 600px;
+    margin: 0 auto;
+
+    color: var(--secondary-text);
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* 3. CONTENT */
+
+.community-content {
+    max-width: 1100px;
+    margin: 0 auto;
+}
+
+/* 4. TOOLBAR (search + filter) */
+
+.community-toolbar {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin-bottom: 50px;
+}
+
+.community-toolbar__search {
+    flex: 1 1 280px;
+    padding: 14px 20px;
+
+    border: 1px solid var(--paper-card-border);
+    border-radius: 30px;
+    outline: none;
+
+    background: var(--paper-card-background);
+    color: var(--primary-text);
+
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+}
+
+.community-toolbar__select {
+    padding: 14px 20px;
+
+    border: 1px solid var(--paper-card-border);
+    border-radius: 30px;
+    outline: none;
+    cursor: pointer;
+
+    background: var(--paper-card-background);
+    color: var(--primary-text);
+
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+}
+
+.community-toolbar__search:focus,
+.community-toolbar__select:focus {
+    border-color: var(--accent-color);
+}
+
+/* 5. SECTION HEADER */
+
+.community-section-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+
+    border-bottom: 1px solid var(--light-surface);
+}
+
+.community-section-header__label {
+    margin-bottom: 10px;
+    color: var(--accent-color);
+
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.community-section-header h2 {
+    color: var(--primary-text);
+
+    font-family: 'EB Garamond', serif;
+    font-size: 36px;
+    font-weight: 700;
+}
+
+.community-count {
+    color: var(--muted-text);
+    font-size: 13px;
+}
+
+/* 6. LISTS GRID */
+
+.community-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+}
+
+.community-empty {
+    grid-column: 1 / -1;
+    padding: 40px 0;
+    text-align: center;
+    color: var(--secondary-text);
+}
+
+/* 7. LIST CARD (extends .item-card) */
+
+.item-card--list {
+    background: var(--paper-card-background);
+    border: 1px solid var(--paper-card-border);
+    border-radius: 10px;
+    padding: 26px;
+
+    color: var(--paper-card-text);
+    cursor: pointer;
+}
+
+.item-card--list:hover {
+    border-color: var(--accent-color);
+    transform: translateY(-3px);
+}
+
+.item-card--list .item-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.item-card--list .item-card__tag {
+    background: transparent;
+    padding: 0;
+    border-radius: 0;
+
+    color: var(--accent-color);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.item-card--list .item-card__title {
+    font-size: 25px;
+    color: var(--paper-card-text);
+}
+
+.item-card--list .item-card__footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+}
+
+/* 8. LIST DETAILS PAGE */
+
+.back-link {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    margin: 20px auto 30px;
+
+    color: var(--accent-color);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.list-details {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.list-details__header {
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid var(--light-surface);
+}
+
+.list-details__tag {
+    display: inline-block;
+    margin-bottom: 16px;
+
+    color: var(--accent-color);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+}
+
+.list-details__title {
+    margin-bottom: 16px;
+
+    font-family: 'Playfair Display SC', serif;
+    font-size: clamp(30px, 4.5vw, 52px);
+    line-height: 1.2;
+    color: var(--primary-text);
+}
+
+.list-details__description {
+    color: var(--secondary-text);
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+.list-details__meta {
+    margin-top: 16px;
+    color: var(--muted-text);
+    font-size: 13px;
+}
+
+.list-details__items-title {
+    margin-bottom: 20px;
+
+    font-family: 'EB Garamond', serif;
+    font-size: 30px;
+    color: var(--primary-text);
+}
+
+.list-details__items {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.item-card--list-item {
+    background: var(--paper-card-background);
+    border: 1px solid var(--paper-card-border);
+    border-radius: 8px;
+    padding: 20px 24px;
+
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.item-card--list-item:hover {
+    transform: none;
+}
+
+.item-card--list-item .item-card__title {
+    font-size: 21px;
+    color: var(--paper-card-text);
+}
+
+.list-item__info {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* 9. NAVBAR / FOOTER WRAPPERS (same as other pages) */
+
+#header {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 110px;
+    background-color: var(--navbar-background);
+    flex-shrink: 0;
+}
+
+#footer-container {
+    position: relative;
+    width: 100%;
+    height: 276px;
+    flex-shrink: 0;
+}
+
+#footer-container .footer-container {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+#footer-container .footer-main-background,
+#footer-container .footer-bottom-background {
+    width: 100vw;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+/* 10. RESPONSIVE */
+
+@media (max-width: 768px) {
+    .community-page { padding: 40px 5% 70px; }
+    .community-hero { margin: 30px auto 50px; }
+    .community-section-header h2 { font-size: 30px; }
+    .community-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    .community-page { padding: 30px 18px 60px; }
+    .community-hero h1 { font-size: 36px; }
+    .community-section-header h2 { font-size: 27px; }
+}

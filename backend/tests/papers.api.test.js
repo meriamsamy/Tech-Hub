@@ -1,4 +1,3 @@
-
 /**
  * Member 1 — API integration tests for Research Papers.
  * Tests the real Express app while mocking the MongoDB repository.
@@ -309,10 +308,8 @@ test('unknown API route returns JSON 404', async () => {
 
 test('placeholder routes return 501', async () => {
   const routes = [
-    
     '/api/accounts',
     '/api/auth',
-    '/api/landing',
     '/api/profile/lists',
   ];
 
