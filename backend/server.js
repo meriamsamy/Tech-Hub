@@ -105,6 +105,12 @@ app.use('/api/profile/lists', notImplemented('Member 7: Profile — manage lists
 // Unknown /api/... paths -> JSON 404
 app.use('/api', notFoundHandler);
 
+//---------------------------------------------------------------------
+// login signup pages
+
+app.use(express.static(path.join(__dirname, "../frontend")));
+app.use("/api/users", require("./routes/auth"));
+
 // ---------------------------------------------------------------------------
 // Frontend (static files) — open http://localhost:<PORT>/ after `npm run dev`
 // ---------------------------------------------------------------------------
