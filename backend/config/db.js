@@ -5,7 +5,10 @@ const mongoose = require('mongoose');
 const config = require('./index');
 
 async function connectDB() {
-  await mongoose.connect(config.mongoUri, { serverSelectionTimeoutMS: 5000 });
+  await mongoose.connect(config.mongoUri, {
+    serverSelectionTimeoutMS: 5000
+  });
+
   console.log(`[db] Connected to MongoDB (${mongoose.connection.name})`);
 }
 

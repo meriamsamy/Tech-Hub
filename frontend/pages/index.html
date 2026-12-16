@@ -21,10 +21,10 @@
     <div class="about-description-container">
         <p class="about-description">
             <span class="about-description-text">
-                At Tech Hub, we believe that artificial intelligence is transforming the way we understand and interact with the world. 
-                Our platform brings together a wide range of AI models, scientific research, 
-                and groundbreaking discoveries in one place. Whether you are a student, researcher, developer, 
-                or simply curious about AI, Tech Hub helps you explore advanced technologies, discover valuable knowledge, 
+                At Tech Hub, we believe that artificial intelligence is transforming the way we understand and interact with the world.
+                Our platform brings together a wide range of AI models, scientific research,
+                and groundbreaking discoveries in one place. Whether you are a student, researcher, developer,
+                or simply curious about AI, Tech Hub helps you explore advanced technologies, discover valuable knowledge,
                 and stay connected with the latest developments in artificial intelligence and science.
             </span>
         </p>
@@ -200,15 +200,15 @@
     </div>
 
 
-    <!-- Testimonials -->
+    <!-- Latest Releases -->
     <div class="testimonials-label-wrapper">
         <div class="testimonials-label">
-            Testimonials
+            Latest Releases
         </div>
     </div>
 
     <div class="testimonials-title">
-        What Our Users Say
+        Fresh From the AI World
     </div>
 
 
@@ -233,48 +233,61 @@
 
 
     <!-- Explore Categories -->
-    <div class="category-ai-models">
 
-        <img class="category-image" src="../assets/img/image-5.png" />
+    <!-- AI Models -->
+    <a class="category-ai-models"
+       href="models.html"
+       style="display: block; text-decoration: none; color: inherit;">
+
+        <img class="category-image" src="../assets/img/image-5.png" alt="AI Models" />
 
         <p class="category-ai-models-title">
             <span class="category-title-text">AI Models</span>
         </p>
 
-    </div>
+    </a>
 
 
-    <div class="category-research">
+    <!-- Research Papers -->
+    <a class="category-research"
+       href="papers.html"
+       style="display: block; text-decoration: none; color: inherit;">
 
-        <img class="category-image" src="../assets/img/image-3.png" />
+        <img class="category-image" src="../assets/img/image-3.png" alt="Research Papers" />
 
         <p class="category-research-title">
             <span class="category-title-text">Research</span>
         </p>
 
-    </div>
+    </a>
 
 
-    <div class="category-discoveries">
+    <!-- Community Lists -->
+    <a class="category-discoveries"
+       href="community.html"
+       style="display: block; text-decoration: none; color: inherit;">
 
-        <img class="category-image" src="../assets/img/image-2.png" />
-
-        <p class="category-title">
-            <span class="category-title-text">Discoveries</span>
-        </p>
-
-    </div>
-
-
-    <div class="category-community">
-
-        <img class="category-image" src="../assets/img/image-6.png" />
+        <img class="category-image" src="../assets/img/image-2.png" alt="Lists" />
 
         <p class="category-title">
-            <span class="category-title-text">Community</span>
+            <span class="category-title-text">Lists</span>
         </p>
 
-    </div>
+    </a>
+
+
+    <!-- Community Users -->
+    <a class="category-community"
+       href="communityusers.html"
+       style="display: block; text-decoration: none; color: inherit;">
+
+        <img class="category-image" src="../assets/img/image-6.png" alt="Community Users" />
+
+        <p class="category-title">
+            <span class="category-title-text">Users</span>
+        </p>
+
+    </a>
 
 
     <!-- Platform Image -->
@@ -402,193 +415,57 @@
     </div>
 
 
-    <!-- First Testimonial -->
+    <!-- First Card: Latest Paper -->
     <div class="testimonial-card-primary">
+        <div class="latest-card__body">
 
-        <div class="testimonial-content-primary">
+            <span class="latest-card__badge">Latest Paper</span>
 
-            <div class="testimonial-header">
+            <h3 class="latest-card__title" id="latest-paper-title">Loading...</h3>
 
-                <div class="testimonial-profile-wrapper">
+            <p class="latest-card__meta" id="latest-paper-meta"></p>
 
-                    <div class="testimonial-avatar-wrapper">
-                        <img class="testimonial-avatar" src="../assets/img/image-14.png" />
-                    </div>
+            <p class="latest-card__text" id="latest-paper-text"></p>
 
-                </div>
+            <div class="latest-card__footer">
+                <span class="latest-card__date" id="latest-paper-date"></span>
 
-
-                <div class="testimonial-author-info">
-
-                    <div class="testimonial-author-name">
-                        Alex Morgan
-                    </div>
-
-                    <div class="testimonial-profile-wrapper">
-
-                        <div class="testimonial-author-meta">
-
-                            <div class="testimonial-author-role">
-                                AI Enthusiast
-                            </div>
-
-                            <div class="testimonial-author-description">
-                                Research Explorer
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="testimonial-rating-container">
-
-                        <div class="testimonial-stars">
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                        </div>
-
-                        <div class="testimonial-rating-label">
-                            6 months ago
-                        </div>
-
-                    </div>
-
-                </div>
-
+                <a class="latest-card__link" id="latest-paper-link"
+                   href="#" target="_blank" rel="noopener noreferrer" hidden>
+                    Read Paper &#8599;
+                </a>
             </div>
 
-
-            <p class="testimonial-quote-primary">
-                Tech Hub makes discovering AI models and exploring research
-                much easier. Everything I need is organized in one place.
-            </p>
-
         </div>
-
-        <img
-            class="testimonial-account"
-            src="../assets/icons/google-testimonial-dark.svg"
-            data-dark-src="../assets/icons/google-testimonial-dark.svg"
-            data-light-src="../assets/icons/google-testimonial-light.svg"
-        />
-
     </div>
 
 
-    <!-- Second Testimonial -->
+    <!-- Second Card: Latest Model -->
     <div class="testimonial-card-secondary">
+        <div class="latest-card__body">
 
-        <div class="testimonial-content-secondary">
+            <span class="latest-card__badge">Latest Model</span>
 
-            <div class="testimonial-header">
+            <h3 class="latest-card__title" id="latest-model-title">Loading...</h3>
 
-                <div class="testimonial-profile-wrapper">
+            <p class="latest-card__meta" id="latest-model-meta"></p>
 
-                    <div class="testimonial-avatar-wrapper">
-                        <img class="testimonial-avatar-secondary" src="../assets/img/image-14-2.png" />
-                    </div>
+            <p class="latest-card__text" id="latest-model-text"></p>
 
-                </div>
+            <div class="latest-card__footer">
+                <span class="latest-card__date" id="latest-model-date"></span>
 
-
-                <div class="testimonial-author-info">
-
-                    <div class="testimonial-author-name">
-                        Sarah Johnson
-                    </div>
-
-                    <div class="testimonial-profile-wrapper">
-
-                        <div class="testimonial-author-meta">
-
-                            <div class="testimonial-author-role">
-                                CS Student
-                            </div>
-
-                            <div class="testimonial-author-description">
-                                AI Researcher
-                            </div>
-
-                        </div>
-
-                    </div>
-
-
-                    <div class="testimonial-rating-container">
-
-                        <div class="testimonial-stars">
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                            <div class="testimonial-star">
-                                <img class="testimonial-star-icon" src="../assets/icons/star.svg" />
-                            </div>
-
-                        </div>
-
-                        <div class="testimonial-rating-label">
-                            6 months ago
-                        </div>
-
-                    </div>
-
-                </div>
-
+                <a class="latest-card__link" id="latest-model-link"
+                   href="#" target="_blank" rel="noopener noreferrer" hidden>
+                    Try Model &#8599;
+                </a>
             </div>
 
-
-            <p class="testimonial-quote-secondary">
-                A great platform for keeping up with AI innovations
-                and discovering new models and research.
-            </p>
-
         </div>
-
-        <img
-            class="testimonial-account"
-            src="../assets/icons/google-testimonial-dark.svg"
-            data-dark-src="../assets/icons/google-testimonial-dark.svg"
-            data-light-src="../assets/icons/google-testimonial-light.svg"
-        />
-
     </div>
 
 
-    <!-- Testimonial Navigation -->
+    <!-- Card Navigation -->
     <div class="testimonial-pagination">
         <div class="testimonial-pagination-active"></div>
         <div class="testimonial-pagination-dot"></div>
