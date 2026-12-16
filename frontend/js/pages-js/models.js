@@ -72,73 +72,53 @@ loadPageComponents();
 
 // 1. AI MODELS DATA
 
-const models = [
-    {
-    name: "Llama 3.3 70B",
-    company: "Meta",
-    year: 2024,
-    category: "LLM",
-    image: "../assets/img/LLAMA.png",
-    description:
-        "A multilingual large language model designed for dialogue, text generation, and complex language tasks.",
-    url: "https://huggingface.co/meta-llama/Llama-3.3-70B-Instruct"
-    },
 
-    {
-        name: "Gemma 3 4B",
-        company: "Google",
-        year: 2025,
-        category: "Multimodal",
-        image: "../assets/img/Gemma.png",
-        description:
-            "A lightweight open model that can understand text and images, making it useful for different AI applications.",
-        url: "https://huggingface.co/google/gemma-3-4b-it"
-    },
+let models = [];
 
-    {
-        name: "Qwen3 14B",
-        company: "Alibaba",
-        year: 2025,
-        category: "LLM",
-        image: "../assets/img/Qwen.png",
-        description:
-            "A language model designed for reasoning, instruction following, coding, and multilingual tasks.",
-        url: "https://huggingface.co/Qwen/Qwen3-14B"
-    },
 
-    {
-        name: "DeepSeek-R1",
-        company: "DeepSeek",
-        year: 2025,
-        category: "Reasoning",
-        image: "../assets/img/Deepseek.png",
-        description:
-            "A reasoning-focused model designed to solve complex problems through step-by-step reasoning.",
-        url: "https://huggingface.co/deepseek-ai/DeepSeek-R1"
-    },
+function normalizeApiModel(apiModel) {
+    const id = apiModel.id.toLowerCase();
 
-    {
-        name: "Phi-4",
-        company: "Microsoft",
-        year: 2024,
-        category: "LLM",
-        image: "../assets/img/Phi4.png",
-        description:
-            "A compact language model developed for strong reasoning and performance in tasks such as mathematics and coding.",
-        url: "https://huggingface.co/microsoft/phi-4"
-    },
 
-    {
-        name: "gpt-oss-20b",
-        company: "OpenAI",
-        year: 2025,
-        category: "Reasoning",
-        image: "../assets/img/Gpt.png",
-        description:
-            "An open-weight reasoning model designed for efficient deployment and advanced text-based tasks.",
-        url: "https://huggingface.co/openai/gpt-oss-20b"
+    return {
+        id: apiModel.id,
+name: apiModel.name,
+        company: apiModel.author || "Unknown",
+        year: apiModel.lastModified
+            ? new Date(apiModel.lastModified).getFullYear()
+            : "N/A",
+category: apiModel.task || "Other",
+description: apiModel.description || "Description not provided by the developer.",
+        url: `https://huggingface.co/${apiModel.id}`,
+        downloads: apiModel.downloads || 0,
+        likes: apiModel.likes || 0
+    };
+}
+
+async function fetchModels() {
+    try {
+const response = await fetch("http://localhost:5000/api/models?limit=50");
+
+        if (!response.ok) {
+            throw new Error("Failed to fetch models");
+        }
+
+        const result = await response.json();
+
+        models = result.data.map(normalizeApiModel);
+
+        displayModels(models);
+
+    } catch (error) {
+        console.error("Models loading error:", error);
+
+        modelsList.innerHTML = `
+            <p class="models-empty">
+                Failed to load AI models. Please try again later.
+            </p>
+        `;
     }
-];
+}
 
 
 // 2. GET MODELS CONTAINER
@@ -166,6 +146,7 @@ function getModelRating(modelName) {
 
     return `⭐ ${average} / 5 (${ratedReviews.length} Ratings)`;
 }
+
 function displayModels(modelsToDisplay) {
 
     modelsList.innerHTML = "";
@@ -183,14 +164,9 @@ function displayModels(modelsToDisplay) {
 
         const modelCard = document.createElement("article");
 
-modelCard.className = "content-card item-card item-card--model";
+        modelCard.className = "content-card item-card item-card--model";
 
         modelCard.innerHTML = `
-        <img
-        src="${model.image}"
-        alt="${model.name}"
-        class="item-card__image"
-        >
             <div class="item-card__header">
 
                 <span class="item-card__tag">
@@ -203,12 +179,13 @@ modelCard.className = "content-card item-card item-card--model";
 
             </div>
 
- <h3 class="item-card__title">
-    ${model.name}
-</h3>
+            <h3 class="item-card__title">
+                ${model.name}
+            </h3>
 
-<div class="model-card-rating" data-model="${model.name}">
-</div>
+            <div class="model-card-rating" data-model="${model.name}">
+            </div>
+
             <p class="item-card__authors">
                 Developed by ${model.company}
             </p>
@@ -232,21 +209,74 @@ modelCard.className = "content-card item-card item-card--model";
                     View Model ↗
                 </a>
 
+                <button class="item-card__button model-card-add-to-list">
+                    Add to List
+                </button>
+
             </div>
         `;
 
         modelsList.appendChild(modelCard);
+
         modelCard.querySelector(".model-card-rating").textContent =
-    getModelRating(model.name);
-modelCard.addEventListener("click", (event) => {
+            getModelRating(model.name);
 
-    if (event.target.closest("a")) {
-        return;
-    }
+        const addToListButton = modelCard.querySelector(".model-card-add-to-list");
 
-    openModelModal(model);
+        const savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
 
-});
+        const isSaved = savedModels.some(
+            savedModel => savedModel.name === model.name
+        );
+
+        addToListButton.textContent =
+            isSaved ? "Remove from List" : "Add to List";
+
+        addToListButton.addEventListener("click", (event) => {
+
+            event.stopPropagation();
+
+            let savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+
+            const modelExists = savedModels.some(
+                savedModel => savedModel.name === model.name
+            );
+
+            if (modelExists) {
+
+                savedModels = savedModels.filter(
+                    savedModel => savedModel.name !== model.name
+                );
+
+                addToListButton.textContent = "Add to List";
+
+            } else {
+
+                savedModels.push(model);
+
+                addToListButton.textContent = "Remove from List";
+            }
+
+            localStorage.setItem("myModels", JSON.stringify(savedModels));
+
+            const modalButton = document.querySelector(".model-add-to-list");
+
+            if (currentModel && currentModel.name === model.name) {
+                modalButton.textContent = addToListButton.textContent;
+            }
+
+        });
+
+        modelCard.addEventListener("click", (event) => {
+
+            if (event.target.closest("a") || event.target.closest("button")) {
+                return;
+            }
+
+            openModelModal(model);
+
+        });
+
     });
 
 }
@@ -415,19 +445,22 @@ function createModelModal() {
 
                 <p class="model-modal__company"></p>
 
-                <div class="model-modal__actions">
+            <div class="model-modal__actions">
 
-                    <a
-                        class="item-card__button model-modal__link"
-                        href="#"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        View Model ↗
-                    </a>
+    <a
+        class="item-card__button model-modal__link"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+    >
+        View Model ↗
+    </a>
 
-                </div>
+    <button class="item-card__button model-add-to-list">
+        Add to List
+    </button>
 
+            </div>
 <div class="model-modal__rating">
     <h3>Rating & Reviews</h3>
 
@@ -451,6 +484,37 @@ function createModelModal() {
     `;
 
     document.body.appendChild(modal);
+}
+function setupModelList() {
+
+    const addToListButton = document.querySelector(".model-add-to-list");
+
+    addToListButton.addEventListener("click", () => {
+
+        if (!currentModel) return;
+
+        let savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+
+        const modelExists = savedModels.some(
+            model => model.name === currentModel.name
+        );
+
+        if (modelExists) {
+            savedModels = savedModels.filter(
+                model => model.name !== currentModel.name
+            );
+
+            addToListButton.textContent = "Add to List";
+
+        } else {
+            savedModels.push(currentModel);
+
+            addToListButton.textContent = "Remove from List";
+        }
+
+        localStorage.setItem("myModels", JSON.stringify(savedModels));
+
+    });
 }
 // REVIEW FORM
 
@@ -629,7 +693,14 @@ document.querySelectorAll(".model-delete-review").forEach(button => {
 function openModelModal(model) {
 
     currentModel = model;
+const savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
 
+const isSaved = savedModels.some(
+    savedModel => savedModel.name === model.name
+);
+
+document.querySelector(".model-add-to-list").textContent =
+    isSaved ? "Remove from List" : "Add to List";
     const modal = document.getElementById("model-modal");
 
     modal.querySelector(".model-modal__title").textContent = model.name;
@@ -669,7 +740,12 @@ function setupModelModalEvents() {
 // 8. INITIALIZE MODEL MODAL
 
 createModelModal();
+setupModelList();
 createModelReviewForm();
 setupModelModalEvents();
-displayModels(models);
-loadSearchFilter();
+async function initializeModelsPage() {
+    await fetchModels();
+    await loadSearchFilter();
+}
+
+initializeModelsPage();
