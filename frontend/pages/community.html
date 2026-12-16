@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Community | Tech Hub</title>
+
+    <link rel="stylesheet" href="../css/globals.css">
+    <link rel="stylesheet" href="../css/themes.css">
+    <link rel="stylesheet" href="../css/components/navbar.css">
+    <link rel="stylesheet" href="../css/components/footer.css">
+    <link rel="stylesheet" href="../css/components/item-card.css">
+    <link rel="stylesheet" href="../css/pages-css/community.css">
+</head>
+
+<body class="dark-theme">
+
+    <!-- Navbar -->
+    <div id="header"></div>
+
+    <main class="community-page">
+
+        <!-- Hero -->
+        <section class="community-hero">
+            <p class="community-hero__label">SHARED BY THE COMMUNITY</p>
+            <h1>Community Lists</h1>
+            <p class="community-hero__description">
+                Browse public lists of models, papers and books created by
+                Tech Hub members. Open a list to see everything inside it.
+            </p>
+        </section>
+
+        <section class="community-content">
+
+            <!-- Search + category filter -->
+            <form class="community-toolbar" id="community-toolbar" role="search">
+                <input
+                    type="search"
+                    id="community-search"
+                    class="community-toolbar__search"
+                    placeholder="Search lists by title or description..."
+                    aria-label="Search lists"
+                >
+
+                <select id="community-category" class="community-toolbar__select" aria-label="Filter by category">
+                    <option value="">All Categories</option>
+                    <option value="Models">Models</option>
+                    <option value="Papers">Papers</option>
+                    <option value="Books">Books</option>
+                    <option value="Mixed">Mixed</option>
+                </select>
+            </form>
+
+            <div class="community-section-header">
+                <div>
+                    <p class="community-section-header__label">THE COLLECTION</p>
+                    <h2>Explore Lists</h2>
+                </div>
+                <p class="community-count" id="community-count"></p>
+            </div>
+
+            <!-- Lists grid (rendered by community.js) -->
+            <div class="community-grid" id="community-grid"></div>
+
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <div id="footer-container"></div>
+
+    <script src="../js/theme.js"></script>
+    <script src="../js/pages-js/community.js"></script>
+</body>
+</html>
