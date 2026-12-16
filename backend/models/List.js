@@ -1,12 +1,53 @@
-/**
- * PLACEHOLDER — Member 3: Lists (MAIN collection).
- *
- * Phase 2 requirements for this model:
- *   - Mongoose schema with at least 5 fields that fit the project, some required.
- *   - At least 10 realistic documents inserted by seed.js (data in data.js).
- *   - Used by the Member 3 routes in server.js + controllers/listsController.js.
- *
- * Replace the line below with the real schema and `module.exports = mongoose.model('List', schema)`.
- */
+const mongoose = require("mongoose");
 
-module.exports = {};
+const listSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    description: {
+      type: String,
+      required: true,
+      trim: true
+    },
+
+    category: {
+      type: String,
+      required: true,
+      enum: ["Models", "Papers", "Books", "Mixed"]
+    },
+
+    items: [
+      {
+        name: {
+          type: String,
+          required: true
+        },
+
+        type: {
+          type: String,
+          required: true
+        },
+
+        link: {
+          type: String,
+          required: true
+        }
+      }
+    ],
+
+    owner: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Account"
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+
+module.exports = mongoose.model("List", listSchema);

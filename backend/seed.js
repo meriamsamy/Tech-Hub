@@ -1,10 +1,3 @@
-/**
- * `npm run seed` — fills MongoDB with the project's starting data.
- *
- * STATUS: structure only. The Lists model and seed data belong to Member 3,
- * so for now this script connects, reports that there is nothing to seed,
- * and exits normally. It does NOT insert anything yet.
- */
 const mongoose = require('mongoose');
 const { connectDB } = require('./config/db');
 const data = require('./data');
@@ -12,7 +5,12 @@ const data = require('./data');
 async function seed() {
   await connectDB();
 
-  // TODO (Member 3): replace this block with
+const List = require('./models/List');
+
+await List.deleteMany({});
+await List.insertMany(data.lists);
+
+console.log(`[seed] Inserted ${data.lists.length} lists`);
   //   const List = require('./models/List');
   //   await List.deleteMany({});
   //   await List.insertMany(data.lists);

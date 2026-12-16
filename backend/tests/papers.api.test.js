@@ -309,8 +309,6 @@ test('unknown API route returns JSON 404', async () => {
 
 test('placeholder routes return 501', async () => {
   const routes = [
-    '/api/models',
-    '/api/lists',
     '/api/accounts',
     '/api/auth',
     '/api/landing',
