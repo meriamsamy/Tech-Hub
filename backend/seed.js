@@ -19,7 +19,8 @@ console.log(`[seed] Inserted ${data.lists.length} lists`);
     console.warn('[seed] Nothing was seeded: data.js has no lists yet (Member 3 must implement the Lists seed).');
   }
 
-  // TODO (Member 5, optional): seed a few Accounts if the team wants demo users.
+  const seedUsers = require('./routes/seedUsers');
+  await seedUsers();
 
   await mongoose.disconnect();
 }
