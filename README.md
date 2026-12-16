@@ -1,6 +1,6 @@
 # Tech Hub
 
-**Faculty of Computers and Data Science, Alexandria University** · Web Programming · Fall 2026 · Phase 2
+**Faculty of Computers and Data Science, Alexandria University** · Web Programming 
 
 **Tech Hub** is a social platform for the AI and programming community, inspired by Goodreads and Letterboxd but specialised in our field. It brings **AI models** (DeepSeek, Claude, Llama and more), **research papers** and **programming books** together in one website.
 
