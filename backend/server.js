@@ -41,7 +41,7 @@ const listsController = require('./controllers/listsController');
 // const accountsController = require('./controllers/accountsController');         // Member 5
 // const authController = require('./controllers/authController');                 // Member 5
 // const landingController = require('./controllers/landingController');          // Member 6
-// const profileListsController = require('./controllers/profileListsController'); // Member 7
+const profileListsController = require('./controllers/profileListsController'); // Member 7
 
 // Temporary handler for routes that are not built yet: answers 501 for ANY method/sub-path
 // under the prefix. Each owner REPLACES their stub line with real app.get/post/put/delete routes.
@@ -95,21 +95,21 @@ app.use('/api/auth', accountsRouter);
 // The landing page may simply call GET /api/lists; delete this line if no endpoint of its own is needed.
 app.use('/api/landing', notImplemented('Member 6: Landing Page data is not implemented yet.'));
 
-// ===== Member 7 — Profile: manage lists (create, edit, delete) — PLACEHOLDER (optional) ===
-// Mostly reuses /api/lists; use this prefix only if the Profile page needs its own endpoints.
-app.use('/api/profile/lists', notImplemented('Member 7: Profile — manage lists (create, edit, delete) is not implemented yet.'));
+// ===== Member 7 — Profile: manage the signed-in user's lists =================
+// Member 5's auth middleware must populate req.user before these handlers run.
+app.get('/api/profile/lists', profileListsController.getMyLists);
+app.get('/api/profile/lists/:id', profileListsController.getMyListById);
+app.post('/api/profile/lists', profileListsController.createMyList);
+app.put('/api/profile/lists/:id', profileListsController.updateMyList);
+app.delete('/api/profile/lists/:id', profileListsController.deleteMyList);
 
 // Members 4 (Community Listing/Details) and 5 (Community Users) mainly work in the
 // frontend and consume /api/lists and /api/accounts.
 app.use(express.static(path.join(__dirname, "../frontend")));
-app.use("/api/users", require("./routes/auth"));
 
 // Unknown /api/... paths -> JSON 404
 app.use('/api', notFoundHandler);
 
-// ---------------------------------------------------------------------------
-// Frontend (static files) — open http://localhost:<PORT>/ after `npm run dev`
-// ---------------------------------------------------------------------------
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 app.use(errorHandler);
