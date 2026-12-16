@@ -1,6 +1,9 @@
 const PROFILE_KEY = "profileData";
-const PAPERS_KEY = "myPapers";
-const MODELS_KEY = "myModels";
+
+const API_BASE_URL = "http://localhost:5000/api";
+const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;
+
+let userLists = [];
 
 const defaultProfile = {
   name: "User Name",
@@ -112,7 +115,7 @@ function fixComponentPaths(container) {
     });
   });
 }
-
+// for nav&footer
 async function loadPageComponents() {
   const pageShell = document.querySelector(".page-shell");
 
@@ -401,98 +404,220 @@ function openSettings() {
   `);
 }
 
-function getSavedPapers() {
-  const papers = getStorage(PAPERS_KEY, []);
-  return Array.isArray(papers) ? papers : [];
+function getAuthHeaders() {
+  // Update the key here if the authentication team chooses a different token key.
+  const token =
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    localStorage.getItem("accessToken");
+
+  const headers = { Accept: "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
 }
 
-function getSavedModels() {
-  const models = getStorage(MODELS_KEY, []);
-  return Array.isArray(models) ? models : [];
+function getListItemName(item) {
+  const source = item.paper || item.model || item;
+  return (
+    source.title ||
+    source.name ||
+    source.model_name ||
+    item.name ||
+    item.title ||
+    "Untitled item"
+  );
 }
 
-function updateCollectionCounts() {
-  const papers = getSavedPapers();
-  const models = getSavedModels();
+function getListItemDescription(item) {
+  const source = item.paper || item.model || item;
+  return source.description || item.description || "No description available.";
+}
 
-  const modelsCount = document.querySelector(".models-card .item-count");
-  const papersCount = document.querySelector(".papers-card .item-count");
+function getListItemUrl(item) {
+  const source = item.paper || item.model || item;
+  const candidate =
+    source.url || source.link || source.model_url || item.url || item.link || "";
+  if (!candidate) return "";
 
-  if (modelsCount) {
-    modelsCount.textContent = `${models.length} Models`;
+  try {
+    const parsed = new URL(candidate, window.location.origin);
+    return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function normalizeListResponse(payload) {
+  const data = payload?.data ?? payload?.lists ?? payload;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.lists)) return data.lists;
+  return [];
+}
+
+function renderListsLoading() {
+  const container = document.getElementById("user-lists");
+  if (container) {
+    container.innerHTML = '<p class="profile-empty">Loading your lists...</p>';
+  }
+}
+
+function renderListsError(message) {
+  const container = document.getElementById("user-lists");
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="profile-error">
+      <p>${escapeHTML(message)}</p>
+      <button type="button" class="text-link collection-card__view" id="retry-load-lists">
+        Try again ↻
+      </button>
+    </div>
+  `;
+
+  document.getElementById("retry-load-lists")?.addEventListener("click", loadMyLists);
+}
+
+function renderMyLists() {
+  const container = document.getElementById("user-lists");
+  const count = document.getElementById("lists-count");
+  if (!container) return;
+
+  if (count) {
+    count.textContent = `${userLists.length} ${userLists.length === 1 ? "LIST" : "LISTS"}`;
   }
 
-  if (papersCount) {
-    papersCount.textContent = `${papers.length} Papers`;
+  if (userLists.length === 0) {
+    container.innerHTML = `
+      <div class="profile-empty">
+        <h3>No lists yet</h3>
+        <p>Your saved papers and AI models will appear here once you create your first list.</p>
+      </div>
+    `;
+    return;
   }
-}
 
-function displayCollection(type) {
-  const isPapers = type === "papers";
+  container.innerHTML = userLists.map((list, index) => {
+    const id = list._id || list.id || "";
+    const title = list.title || "Untitled list";
+    const description = list.description || "No description added.";
+    const category = list.category || "Mixed";
+    const visibility = String(list.visibility || (list.isPublic ? "public" : "private")).toLowerCase();
+    const isPublic = visibility === "public";
+    const items = Array.isArray(list.items) ? list.items : [];
 
-  const items = isPapers ? getSavedPapers() : getSavedModels();
-
-  const title = isPapers ? "My Papers" : "My Models";
-
-  const emptyMessage = isPapers
-    ? "You haven't added any papers yet."
-    : "You haven't added any models yet.";
-
-  let itemsHTML = "";
-
-  items.forEach((item) => {
-    const itemTitle = item.title || item.name || item.model_name || "Untitled";
-
-    const description = item.description || "No description available.";
-
-    const category =
-      item.category || item.type || (isPapers ? "Research Paper" : "AI Model");
-
-    const url = item.url || item.link || item.model_url || "";
-
-    itemsHTML += `
-      <article class="saved-item">
-
-        <span class="saved-item__category">
-          ${escapeHTML(category)}
-        </span>
-
-        <h3>${escapeHTML(itemTitle)}</h3>
-
-        <p>${escapeHTML(description)}</p>
-
-        ${
-          url
-            ? `
-              <a
-                href="${escapeHTML(url)}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="text-link saved-item__link">
-                ${isPapers ? "Read Paper" : "View Model"} ↗
-              </a>
-            `
-            : ""
-        }
-
+    return `
+      <article class="collection-card" data-list-id="${escapeHTML(id)}">
+        <div class="collection-card__main">
+          <div class="collection-card__content">
+            <div class="collection-card__meta">
+              <span class="collection-card__badge ${isPublic ? "collection-card__badge--public" : "collection-card__badge--private"}">
+                ${isPublic ? "● Public" : "🔒 Private"}
+              </span>
+              <span class="collection-card__category">${escapeHTML(category)}</span>
+              <span class="collection-number">${String(index + 1).padStart(2, "0")} / LIST</span>
+            </div>
+            <h3>${escapeHTML(title)}</h3>
+            <p class="collection-description">${escapeHTML(description)}</p>
+          </div>
+        </div>
+        <div class="collection-card__footer">
+          <span class="collection-card__count">${items.length} ${items.length === 1 ? "Item" : "Items"}</span>
+          <button type="button" class="text-link collection-card__view" data-action="view-list" data-list-id="${escapeHTML(id)}">
+            View List <span aria-hidden="true">↗</span>
+          </button>
+        </div>
       </article>
     `;
+  }).join("");
+
+  container.querySelectorAll('[data-action="view-list"]').forEach((button) => {
+    button.addEventListener("click", () => {
+      const selectedList = userLists.find(
+        (list) => String(list._id || list.id) === button.dataset.listId
+      );
+      if (selectedList) displayListDetails(selectedList);
+    });
   });
+}
+
+async function loadMyLists() {
+  renderListsLoading();
+
+  try {
+    const response = await fetch(MY_LISTS_ENDPOINT, {
+      method: "GET",
+      headers: getAuthHeaders(),
+      credentials: "include",
+    });
+
+    let payload = {};
+    try {
+      payload = await response.json();
+    } catch {
+      // A non-JSON response is reported below using the HTTP status.
+    }
+
+    if (!response.ok) {
+      const serverMessage =
+        payload?.error?.message ||
+        payload?.message ||
+        (response.status === 501
+          ? "The profile lists API is not implemented in the backend yet. Ask the backend team to implement GET /api/profile/lists."
+          : `Could not load your lists (HTTP ${response.status}).`);
+      throw new Error(serverMessage);
+    }
+
+    if (payload.success === false) {
+      throw new Error(payload.message || payload.error?.message || "Could not load your lists.");
+    }
+
+    userLists = normalizeListResponse(payload);
+    renderMyLists();
+  } catch (error) {
+    console.error("Failed to load profile lists:", error);
+    renderListsError(
+      error.message || "Unable to connect to the server. Make sure the backend is running."
+    );
+  }
+}
+
+function displayListDetails(list) {
+  const items = Array.isArray(list.items) ? list.items : [];
+  const itemCards = items.map((item) => {
+    const name = getListItemName(item);
+    const description = getListItemDescription(item);
+    const itemType = item.itemType || item.type || item.category || "Saved item";
+    const url = getListItemUrl(item);
+
+    return `
+      <article class="saved-item">
+        <span class="saved-item__type">${escapeHTML(itemType)}</span>
+        <h3>${escapeHTML(name)}</h3>
+        <p>${escapeHTML(description)}</p>
+        ${
+          url
+            ? `<a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer" class="text-link saved-item__link">Open item ↗</a>`
+            : ""
+        }
+      </article>
+    `;
+  }).join("");
+
+  const visibility = String(list.visibility || (list.isPublic ? "public" : "private")).toLowerCase();
 
   openModal(`
-    <p class="small-label">YOUR COLLECTION</p>
-
-    <h2 class="profile-modal__title">${title}</h2>
-
-    <p class="profile-modal__intro">
-      ${items.length} items in your collection.
-    </p>
-
+    <p class="small-label">YOUR COLLECTION · ${visibility === "public" ? "PUBLIC" : "PRIVATE"}</p>
+    <h2 class="profile-modal__title">${escapeHTML(list.title || "Untitled list")}</h2>
+    <p class="profile-modal__intro">${escapeHTML(list.description || "No description added.")}</p>
+    <div class="collection-items-heading">
+      <h3>Saved Items</h3>
+      <span class="item-count">${items.length} ${items.length === 1 ? "Item" : "Items"}</span>
+    </div>
     <div class="saved-items-list">
       ${
-        items.length > 0
-          ? itemsHTML
-          : `<p class="profile-empty">${emptyMessage}</p>`
+        items.length
+          ? itemCards
+          : '<p class="profile-empty">This list is empty. Add papers or models to see them here.</p>'
       }
     </div>
   `);
@@ -536,10 +661,6 @@ function setupProfileButtons() {
 
   const editButton = document.querySelector(".profile-actions .button-dark");
 
-  const modelsButton = document.querySelector(".models-card .text-link");
-
-  const papersButton = document.querySelector(".papers-card .text-link");
-
   settingsButton?.addEventListener("click", (event) => {
     event.preventDefault();
     openSettings();
@@ -549,24 +670,10 @@ function setupProfileButtons() {
     event.preventDefault();
     editProfile();
   });
-
-  modelsButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    displayCollection("models");
-  });
-
-  papersButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    displayCollection("papers");
-  });
 }
 
 function listenToStorageChanges() {
   window.addEventListener("storage", (event) => {
-    if (event.key === PAPERS_KEY || event.key === MODELS_KEY) {
-      updateCollectionCounts();
-    }
-
     if (event.key === PROFILE_KEY) {
       currentProfile = loadProfileData();
       displayProfile();
@@ -581,9 +688,9 @@ async function initializeProfilePage() {
 
   displayProfile();
 
-  updateCollectionCounts();
-
   createModal();
+
+  await loadMyLists();
 
   setupProfileButtons();
 
