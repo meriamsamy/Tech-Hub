@@ -310,7 +310,6 @@ test('placeholder routes return 501', async () => {
   const routes = [
     '/api/accounts',
     '/api/auth',
-    '/api/landing',
     '/api/profile/lists',
   ];
 
