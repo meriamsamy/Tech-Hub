@@ -22,7 +22,11 @@ function createUserBox(user) {
 
 async function loadUsers() {
     try {
-        const res = await fetch("/api/users");
+        const API_BASE_URL = window.location.port === "5500"
+        ? "http://localhost:5000"
+        : window.location.origin;
+
+    const res = await fetch(`${API_BASE_URL}/api/users`);
         if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 
         const users = await res.json();
