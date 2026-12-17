@@ -2,11 +2,11 @@
 
 **Faculty of Computers and Data Science, Alexandria University** · Web Programming 
 
-**Tech Hub** is a social platform for the AI and programming community, inspired by Goodreads and Letterboxd but specialised in our field. It brings **AI models** (DeepSeek, Claude, Llama and more), **research papers** and **programming books** together in one website.
+**Tech Hub** is a social platform for the AI and programming community, inspired by Goodreads and Letterboxd but specialised in our field. It brings **AI models** (DeepSeek, Claude, Llama and more), **research papers** together in one website.
 
 A visitor creates an account, discovers content, and organises it into personal lists such as *"Want to learn"* and *"Finished"*. Members write reviews and ratings and interact with each other, so the platform works like a social network for technical and AI content.
 
-Every model, paper or book has its own details page with a link to the **original source**. Tech Hub does not host the content itself: users follow the link to read the paper or use the model. Our goal is to make it easier to **discover, organise and share** technical content.
+Every model or paper has its own details page with a link to the **original source**. Tech Hub does not host the content itself: users follow the link to read the paper or use the model. Our goal is to make it easier to **discover, organise and share** technical content.
 
 ---
 
