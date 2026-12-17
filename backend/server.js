@@ -122,6 +122,24 @@ app.put('/api/profile/lists/:id', profileListsController.updateMyList);
 // Delete one of the signed-in user's lists
 app.delete('/api/profile/lists/:id', profileListsController.deleteMyList);
 
+// Get the signed-in user's saved items
+app.get(
+  '/api/profile/saved-items',
+  profileController.getMySavedItems
+);
+
+// Save an item to the signed-in user's profile
+app.post(
+  '/api/profile/saved-items',
+  profileController.addSavedItem
+);
+
+// Remove an item from the signed-in user's profile
+app.delete(
+  '/api/profile/saved-items',
+  profileController.removeSavedItem
+);
+
 // ---------------------------------------------------------------------------
 // Frontend static files
 // ---------------------------------------------------------------------------

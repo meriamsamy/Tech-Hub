@@ -2,7 +2,9 @@ const API_BASE_URL = "http://localhost:5000/api";
 
 const PROFILE_ENDPOINT = `${API_BASE_URL}/profile`;
 const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;
+const SAVED_ITEMS_ENDPOINT = `${API_BASE_URL}/profile/saved-items`;
 
+let savedItems = [];
 let currentProfile = null;
 let userLists = [];
 
@@ -58,8 +60,11 @@ function getErrorMessage(payload, fallback) {
 
 function handleUnauthorized() {
   clearAuthTokens();
+
   currentProfile = null;
   userLists = [];
+  savedItems = [];
+
   closeModal();
   renderAuthRequired();
 }
@@ -182,7 +187,6 @@ async function loadPageComponents() {
       "../components/navbar.html",
       "Navbar"
     ),
-
     loadComponent(
       footerContainer,
       "../components/footer.html",
@@ -426,11 +430,9 @@ function editProfile() {
         currentProfile = payload.data || payload.user || payload;
 
         displayProfile();
-
         closeModal();
 
         alert("Profile updated successfully.");
-
       } catch (error) {
         console.error("Profile update error:", error);
 
@@ -469,8 +471,19 @@ function openSettings() {
       </div>
 
       <div>
-        <strong>Saved Collections</strong>
-        <p>Your papers and models are stored in their respective lists.</p>
+        <strong>Saved Items</strong>
+        <p>
+          Your saved AI models and research papers are stored
+          separately from your custom collections.
+        </p>
+      </div>
+
+      <div>
+        <strong>Custom Lists</strong>
+        <p>
+          Create and manage your own collections to organize
+          papers, models, and other resources.
+        </p>
       </div>
 
       <div>
@@ -583,6 +596,228 @@ async function sendListRequest(url, method, body = null) {
 }
 
 // ==========================================
+// Saved Items Helpers
+// ==========================================
+
+function normalizeSavedItemsResponse(payload) {
+  const data = payload?.data ?? payload?.savedItems ?? payload;
+
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.savedItems)) return data.savedItems;
+
+  if (Array.isArray(data?.items)) return data.items;
+
+  return [];
+}
+
+// ==========================================
+// Saved Items Loading and Errors
+// ==========================================
+
+function renderSavedItemsLoading() {
+  const container = document.getElementById("saved-items");
+
+  if (container) {
+    container.innerHTML =
+      '<p class="profile-empty">Loading your saved items...</p>';
+  }
+}
+
+function renderSavedItemsError(message) {
+  const container = document.getElementById("saved-items");
+
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="profile-error">
+
+      <p>${escapeHTML(message)}</p>
+
+      <button
+        type="button"
+        class="text-link collection-card__view"
+        id="retry-saved-items">
+        Try again ↻
+      </button>
+
+    </div>
+  `;
+
+  document
+    .getElementById("retry-saved-items")
+    ?.addEventListener("click", loadMySavedItems);
+}
+
+// ==========================================
+// Load Saved Items from MongoDB
+// ==========================================
+
+async function loadMySavedItems() {
+  const token = getAuthToken();
+
+  if (!token) {
+    savedItems = [];
+    renderSavedItems();
+    return;
+  }
+
+  renderSavedItemsLoading();
+
+  try {
+    const response = await fetch(SAVED_ITEMS_ENDPOINT, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+
+    const payload = await parseResponse(response);
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        getErrorMessage(
+          payload,
+          `Could not load saved items (HTTP ${response.status}).`
+        )
+      );
+    }
+
+    if (payload.success === false) {
+      throw new Error(
+        getErrorMessage(payload, "Could not load saved items.")
+      );
+    }
+
+    savedItems = normalizeSavedItemsResponse(payload);
+
+    renderSavedItems();
+  } catch (error) {
+    console.error("Failed to load saved items:", error);
+
+    renderSavedItemsError(
+      error.message ||
+      "Unable to load your saved items. Please try again."
+    );
+  }
+}
+
+// ==========================================
+// Render Saved Items
+// ==========================================
+
+function renderSavedItems() {
+  const container = document.getElementById("saved-items");
+  const countElement = document.getElementById("saved-items-count");
+
+  if (!container) return;
+
+  if (countElement) {
+    countElement.textContent =
+      `${savedItems.length} ${
+        savedItems.length === 1 ? "ITEM" : "ITEMS"
+      }`;
+  }
+
+  if (savedItems.length === 0) {
+    container.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No saved items yet</h3>
+
+        <p>
+          AI models and research papers you bookmark
+          will appear here.
+        </p>
+
+      </div>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = savedItems.map((item, index) => {
+    const title = getListItemName(item);
+
+    const type =
+      item.itemType ||
+      item.type ||
+      item.category ||
+      "Saved Item";
+
+    const url = getListItemUrl(item);
+    const source = item.source || "";
+
+    return `
+      <article class="collection-card saved-item-card">
+
+        <div class="collection-card__main">
+
+          <div class="collection-card__content">
+
+            <div class="collection-card__meta">
+
+              <span class="collection-card__category">
+                ${escapeHTML(type)}
+              </span>
+
+              ${
+                source
+                  ? `
+                    <span class="collection-number">
+                      ${escapeHTML(source)}
+                    </span>
+                  `
+                  : ""
+              }
+
+            </div>
+
+            <h3>${escapeHTML(title)}</h3>
+
+          </div>
+
+        </div>
+
+        <div class="collection-card__footer">
+
+          <span class="collection-card__count">
+            Saved Item ${String(index + 1).padStart(2, "0")}
+          </span>
+
+          <div class="collection-card__actions">
+
+            ${
+              url
+                ? `
+                  <a
+                    href="${escapeHTML(url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-link collection-card__view">
+                    Open Item ↗
+                  </a>
+                `
+                : `
+                  <span class="collection-card__view">
+                    No link available
+                  </span>
+                `
+            }
+
+          </div>
+
+        </div>
+
+      </article>
+    `;
+  }).join("");
+}
+
+// ==========================================
 // Lists Loading and Errors
 // ==========================================
 
@@ -627,13 +862,19 @@ function renderListsError(message) {
 function renderAuthRequired() {
   currentProfile = null;
   userLists = [];
+  savedItems = [];
 
   const nameElement = document.getElementById("user-name");
   const metaElement = document.querySelector(".user-meta");
   const bioElement = document.querySelector(".bio");
+
   const countElement = document.getElementById("lists-count");
+  const savedItemsCount = document.getElementById("saved-items-count");
+
   const actions = document.querySelector(".profile-actions");
+
   const listsContainer = document.getElementById("user-lists");
+  const savedItemsContainer = document.getElementById("saved-items");
 
   if (nameElement) {
     nameElement.textContent = "Guest";
@@ -650,6 +891,10 @@ function renderAuthRequired() {
 
   if (countElement) {
     countElement.textContent = "0 LISTS";
+  }
+
+  if (savedItemsCount) {
+    savedItemsCount.textContent = "0 ITEMS";
   }
 
   if (actions) {
@@ -669,13 +914,23 @@ function renderAuthRequired() {
         <h3>No lists available</h3>
 
         <p>
-          You need to create an account or log in
-          to access your saved papers and AI models.
+          You need to log in to create and manage
+          your custom collections.
         </p>
 
+      </div>
+    `;
+  }
+
+  if (savedItemsContainer) {
+    savedItemsContainer.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No saved items available</h3>
+
         <p>
-          Sign up or log in to start building
-          your research collections.
+          Please log in to view your saved AI models
+          and research papers.
         </p>
 
       </div>
@@ -709,7 +964,8 @@ function setupAddListButton() {
     );
   }
 
-  addButton.addEventListener("click", openCreateListForm);
+  // Prevent adding the same event listener more than once.
+  addButton.onclick = openCreateListForm;
 }
 
 // ==========================================
@@ -787,7 +1043,6 @@ function collectListItems() {
     const type = row.querySelector('[name="item-type"]').value.trim();
     const link = row.querySelector('[name="item-link"]').value.trim();
 
-    // Ignore completely empty rows.
     if (!name && !type && !link) continue;
 
     if (!name || !type || !link) {
@@ -842,9 +1097,10 @@ function openListForm(list = null) {
     <h2 class="profile-modal__title">${title}</h2>
 
     <p class="profile-modal__intro">
-      ${isEditing
-        ? "Update your collection information."
-        : "Create a collection to organize your saved papers and models."
+      ${
+        isEditing
+          ? "Update your collection information."
+          : "Create a collection to organize your resources."
       }
     </p>
 
@@ -891,11 +1147,6 @@ function openListForm(list = null) {
             Papers
           </option>
 
-          <option value="Books"
-            ${list?.category === "Books" ? "selected" : ""}>
-            Books
-          </option>
-
           <option value="Mixed"
             ${!list?.category || list.category === "Mixed" ? "selected" : ""}>
             Mixed
@@ -929,7 +1180,7 @@ function openListForm(list = null) {
         <label>List Items</label>
 
         <p class="profile-modal__intro">
-          Add papers, models, books, or other resources.
+          Add papers, models, or other resources.
         </p>
 
         <div id="list-items-fields"></div>
@@ -963,7 +1214,6 @@ function openListForm(list = null) {
     </form>
   `);
 
-  // Add existing items when editing.
   existingItems.forEach((item) => {
     addItemFormRow({
       name: item.name || getListItemName(item),
@@ -972,7 +1222,6 @@ function openListForm(list = null) {
     });
   });
 
-  // Add an empty row for new lists.
   if (!isEditing || existingItems.length === 0) {
     addItemFormRow();
   }
@@ -1018,7 +1267,7 @@ function openListForm(list = null) {
         }
 
         if (
-          !["Models", "Papers", "Books", "Mixed"].includes(
+          !["Models", "Papers", "Mixed"].includes(
             listData.category
           )
         ) {
@@ -1051,7 +1300,6 @@ function openListForm(list = null) {
             ? "List updated successfully."
             : "List created successfully."
         );
-
       } catch (error) {
         console.error("List save error:", error);
 
@@ -1100,7 +1348,6 @@ async function deleteMyList(listId) {
     await loadMyLists();
 
     alert("List deleted successfully.");
-
   } catch (error) {
     console.error("Delete list error:", error);
 
@@ -1120,7 +1367,9 @@ function renderMyLists() {
 
   if (count) {
     count.textContent =
-      `${userLists.length} ${userLists.length === 1 ? "LIST" : "LISTS"}`;
+      `${userLists.length} ${
+        userLists.length === 1 ? "LIST" : "LISTS"
+      }`;
   }
 
   const addButton = document.getElementById("add-list-button");
@@ -1136,8 +1385,8 @@ function renderMyLists() {
         <h3>No lists yet</h3>
 
         <p>
-          Your saved papers and AI models will appear here
-          once you create your first list.
+          You haven't created any custom lists yet.
+          Create your first list to organize your resources.
         </p>
 
       </div>
@@ -1148,7 +1397,6 @@ function renderMyLists() {
 
   container.innerHTML = userLists.map((list, index) => {
     const id = list._id || list.id || "";
-
     const title = list.title || "Untitled list";
 
     const description =
@@ -1245,35 +1493,31 @@ function renderMyLists() {
     `;
   }).join("");
 
-  // Event delegation for list actions.
-  container
-    .querySelectorAll("[data-action]")
-    .forEach((button) => {
-      button.addEventListener("click", () => {
-        const listId = button.dataset.listId;
+  container.querySelectorAll("[data-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const listId = button.dataset.listId;
 
-        const selectedList = userLists.find(
-          (list) =>
-            String(list._id || list.id) === listId
-        );
+      const selectedList = userLists.find(
+        (list) => String(list._id || list.id) === listId
+      );
 
-        if (!selectedList) return;
+      if (!selectedList) return;
 
-        const action = button.dataset.action;
+      const action = button.dataset.action;
 
-        if (action === "view-list") {
-          displayListDetails(selectedList);
-        }
+      if (action === "view-list") {
+        displayListDetails(selectedList);
+      }
 
-        if (action === "edit-list") {
-          openEditListForm(selectedList);
-        }
+      if (action === "edit-list") {
+        openEditListForm(selectedList);
+      }
 
-        if (action === "delete-list") {
-          deleteMyList(listId);
-        }
-      });
+      if (action === "delete-list") {
+        deleteMyList(listId);
+      }
     });
+  });
 }
 
 // ==========================================
@@ -1321,7 +1565,6 @@ async function loadMyLists() {
     userLists = normalizeListResponse(payload);
 
     renderMyLists();
-
   } catch (error) {
     console.error("Failed to load profile lists:", error);
 
@@ -1341,7 +1584,6 @@ function displayListDetails(list) {
 
   const itemCards = items.map((item) => {
     const name = getListItemName(item);
-
     const description = getListItemDescription(item);
 
     const itemType =
@@ -1401,7 +1643,7 @@ function displayListDetails(list) {
 
     <div class="collection-items-heading">
 
-      <h3>Saved Items</h3>
+      <h3>List Items</h3>
 
       <span class="item-count">
         ${items.length} ${items.length === 1 ? "Item" : "Items"}
@@ -1436,7 +1678,6 @@ function setupMobileMenu() {
   if (!header) return;
 
   const menuButton = header.querySelector(".mobile-menu");
-
   const navLinks = header.querySelector(".nav-links");
 
   if (!menuButton || !navLinks) return;
@@ -1482,13 +1723,11 @@ function setupProfileButtons() {
 
   settingsButton?.addEventListener("click", (event) => {
     event.preventDefault();
-
     openSettings();
   });
 
   editButton?.addEventListener("click", (event) => {
     event.preventDefault();
-
     editProfile();
   });
 }
@@ -1503,9 +1742,7 @@ async function initializeProfilePage() {
   createModal();
 
   setupProfileButtons();
-
   setupMobileMenu();
-
   setupAddListButton();
 
   // Check authentication before making API requests.
@@ -1518,20 +1755,23 @@ async function initializeProfilePage() {
   }
 
   try {
+    // Load the authenticated user's profile first.
     await loadProfileData();
 
     displayProfile();
 
-    await loadMyLists();
+    // Load Saved Items and Custom Lists independently.
+    await Promise.all([
+      loadMySavedItems(),
+      loadMyLists(),
+    ]);
 
   } catch (error) {
     console.error("Profile initialization error:", error);
 
     if (error.authRequired) {
       clearAuthTokens();
-
       renderAuthRequired();
-
       return;
     }
 
@@ -1558,6 +1798,3 @@ document.addEventListener(
   "DOMContentLoaded",
   initializeProfilePage
 );
-
-
-

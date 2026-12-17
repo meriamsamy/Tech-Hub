@@ -23,8 +23,8 @@ function validateListInput(body, { partial = false } = {}) {
     if (typeof body.description !== "string" || !body.description.trim()) errors.push("description is required.");
   }
   if (!partial || body.category !== undefined) {
-    if (!["Models", "Papers", "Books", "Mixed"].includes(body.category)) {
-      errors.push("category must be Models, Papers, Books, or Mixed.");
+    if (!["Models", "Papers", "Mixed"].includes(body.category)) {
+      errors.push("category must be Models, Papers, or Mixed.");
     }
   }
   if (body.visibility !== undefined && !["public", "private"].includes(body.visibility)) {

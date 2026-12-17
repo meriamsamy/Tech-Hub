@@ -1,204 +1,307 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Profile Page | Tech Hub</title>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- Global Styles -->
-    <link rel="stylesheet" href="../css/globals.css" />
+  <title>Profile Page | Tech Hub</title>
 
-    <!-- Theme Styles -->
-    <link rel="stylesheet" href="../css/themes.css" />
+  <!-- Global Styles -->
+  <link rel="stylesheet" href="../css/globals.css" />
 
-    <!-- Component Styles -->
-    <link rel="stylesheet" href="../css/components/navbar.css" />
-    <link rel="stylesheet" href="../css/components/footer.css" />
-    <link rel="stylesheet" href="../css/components/item-card.css" />
-    <link rel="stylesheet" href="../css/components/search-bar.css" />
-    <link rel="stylesheet" href="../css/components/filter.css" />
+  <!-- Theme Styles -->
+  <link rel="stylesheet" href="../css/themes.css" />
 
-    <!-- Page Styles -->
-    <link rel="stylesheet" href="../css/pages-css/profile.css" />
-  </head>
+  <!-- Component Styles -->
+  <link rel="stylesheet" href="../css/components/navbar.css" />
+  <link rel="stylesheet" href="../css/components/footer.css" />
+  <link rel="stylesheet" href="../css/components/item-card.css" />
+  <link rel="stylesheet" href="../css/components/search-bar.css" />
+  <link rel="stylesheet" href="../css/components/filter.css" />
 
-  <body class="dark-theme">
-    <div class="page-shell">
+  <!-- Page Styles -->
+  <link rel="stylesheet" href="../css/pages-css/profile.css" />
+</head>
 
-      <!-- Navbar -->
-      <div id="header"></div>
+<body class="dark-theme">
 
-      <main>
+  <div class="page-shell">
 
-        <!-- ============================== -->
-        <!-- Main Profile Card -->
-        <!-- ============================== -->
+    <!-- ============================== -->
+    <!-- Navbar -->
+    <!-- ============================== -->
 
-        <section class="profile-card">
+    <div id="header"></div>
 
-          <div class="profile-top">
 
-            <div class="user-info">
+    <main>
 
-              <div class="avatar" aria-label="User avatar placeholder">
+      <!-- ============================== -->
+      <!-- Main Profile Card -->
+      <!-- ============================== -->
 
-                <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
-                  <circle cx="32" cy="21" r="10"></circle>
-                  <path d="M13 54c1.5-11 8.5-17 19-17s17.5 6 19 17"></path>
-                </svg>
+      <section class="profile-card">
 
-              </div>
+        <div class="profile-top">
 
-              <div class="user-copy">
+          <div class="user-info">
 
-                <p class="small-label">MEMBER PROFILE</p>
+            <div class="avatar" aria-label="User avatar placeholder">
 
-                <h2 id="user-name">User Name</h2>
-
-                <p class="user-meta">Tech Hub Member</p>
-
-              </div>
+              <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
+                <circle cx="32" cy="21" r="10"></circle>
+                <path d="M13 54c1.5-11 8.5-17 19-17s17.5 6 19 17"></path>
+              </svg>
 
             </div>
 
-            <!-- Profile Actions -->
-            <div class="profile-actions">
+            <div class="user-copy">
 
-              <a
-                class="button button-outline"
-                href="#"
-                id="settings-button">
-                Settings
-              </a>
+              <p class="small-label">MEMBER PROFILE</p>
 
-              <a
-                class="button button-dark"
-                href="#"
-                id="edit-profile-button">
-                Edit Profile
-              </a>
+              <h2 id="user-name">User Name</h2>
+
+              <p class="user-meta">Tech Hub Member</p>
 
             </div>
 
           </div>
 
-          <div class="profile-divider"></div>
 
-          <!-- About Section -->
-          <div class="about-section">
+          <!-- Profile Actions -->
 
-            <div class="section-heading">
+          <div class="profile-actions">
 
-              <div>
+            <a
+              class="button button-outline"
+              href="#"
+              id="settings-button">
 
-                <p class="small-label">GET TO KNOW ME</p>
+              Settings
 
-                <h3>About Me</h3>
+            </a>
 
-              </div>
+            <a
+              class="button button-dark"
+              href="#"
+              id="edit-profile-button">
 
-              <span class="heading-mark">01</span>
+              Edit Profile
 
-            </div>
-
-            <p class="bio">
-              Tell the community a little about yourself, your interests,
-              and what you are working on.
-            </p>
+            </a>
 
           </div>
 
-        </section>
+        </div>
 
 
-        <!-- ============================== -->
-        <!-- User Lists Section -->
-        <!-- ============================== -->
+        <div class="profile-divider"></div>
 
-        <section
-          class="user-lists-section"
-          aria-labelledby="user-lists-title">
 
-          <!-- Lists Heading -->
-          <div class="section-heading user-lists-heading">
+        <!-- About Section -->
+
+        <div class="about-section">
+
+          <div class="section-heading">
 
             <div>
 
-              <p class="small-label">YOUR RESEARCH SPACE</p>
+              <p class="small-label">GET TO KNOW ME</p>
 
-              <h3 id="user-lists-title">My Lists</h3>
-
-              <p class="collection-description">
-                All your saved papers and AI models, organized in one place.
-              </p>
+              <h3>About Me</h3>
 
             </div>
 
-            <span class="heading-mark" id="lists-count">
-              0 LISTS
-            </span>
+            <span class="heading-mark">01</span>
 
           </div>
 
+          <p class="bio">
+            Tell the community a little about yourself, your interests,
+            and what you are working on.
+          </p>
 
-          <!-- Lists Toolbar -->
-          <div class="lists-toolbar">
+        </div>
 
-            <div class="lists-toolbar__info">
-
-              <p>
-                Organize your research collections and saved resources.
-              </p>
-
-            </div>
-
-            <button
-              type="button"
-              id="add-list-button"
-              class="button button-dark">
-
-              <span aria-hidden="true">+</span>
-              Create New List
-
-            </button>
-
-          </div>
+      </section>
 
 
-          <!-- Lists Container -->
-          <div
-            id="user-lists"
-            class="collections"
-            aria-live="polite">
 
-            <p class="profile-empty">
-              Loading your lists...
+      <!-- ============================== -->
+      <!-- Saved Items Section -->
+      <!-- ============================== -->
+
+      <section
+        class="user-lists-section"
+        id="saved-items-section"
+        aria-labelledby="saved-items-title">
+
+
+        <!-- Saved Items Heading -->
+
+        <div class="section-heading user-lists-heading">
+
+          <div>
+
+            <p class="small-label">YOUR BOOKMARKS</p>
+
+            <h3 id="saved-items-title">Saved Items</h3>
+
+            <p class="collection-description">
+              All your saved AI models and research papers in one place.
             </p>
 
           </div>
 
-        </section>
+          <span
+            class="heading-mark"
+            id="saved-items-count">
 
-      </main>
+            0 ITEMS
+
+          </span>
+
+        </div>
+
+
+        <!-- Saved Items Description -->
+
+        <div class="lists-toolbar">
+
+          <div class="lists-toolbar__info">
+
+            <p>
+              Access the AI models and research papers you have bookmarked.
+            </p>
+
+          </div>
+
+        </div>
+
+
+        <!-- Saved Items Container -->
+
+        <div
+          id="saved-items"
+          class="collections"
+          aria-live="polite">
+
+          <p class="profile-empty">
+            Loading your saved items...
+          </p>
+
+        </div>
+
+      </section>
+
 
 
       <!-- ============================== -->
-      <!-- Footer -->
+      <!-- Custom Lists Section -->
       <!-- ============================== -->
 
-      <footer class="footer">
-
-        <div id="footer-container"></div>
-
-      </footer>
-
-    </div>
+      <section
+        class="user-lists-section"
+        id="my-lists-section"
+        aria-labelledby="user-lists-title">
 
 
-    <!-- Scripts -->
-    <script src="../js/theme.js"></script>
-    <script src="../js/pages-js/profile.js"></script>
+        <!-- Lists Heading -->
 
-  </body>
+        <div class="section-heading user-lists-heading">
+
+          <div>
+
+            <p class="small-label">YOUR RESEARCH SPACE</p>
+
+            <h3 id="user-lists-title">My Lists</h3>
+
+            <p class="collection-description">
+              Create and manage your own collections to organize
+              your favorite resources.
+            </p>
+
+          </div>
+
+          <span
+            class="heading-mark"
+            id="lists-count">
+
+            0 LISTS
+
+          </span>
+
+        </div>
+
+
+        <!-- Lists Toolbar -->
+
+        <div class="lists-toolbar">
+
+          <div class="lists-toolbar__info">
+
+            <p>
+              Organize your research resources into custom collections.
+            </p>
+
+          </div>
+
+          <button
+            type="button"
+            id="add-list-button"
+            class="button button-dark">
+
+            <span aria-hidden="true">+</span>
+
+            Create New List
+
+          </button>
+
+        </div>
+
+
+        <!-- Lists Container -->
+
+        <div
+          id="user-lists"
+          class="collections"
+          aria-live="polite">
+
+          <p class="profile-empty">
+            Loading your lists...
+          </p>
+
+        </div>
+
+      </section>
+
+    </main>
+
+
+
+    <!-- ============================== -->
+    <!-- Footer -->
+    <!-- ============================== -->
+
+    <footer class="footer">
+
+      <div id="footer-container"></div>
+
+    </footer>
+
+  </div>
+
+
+
+  <!-- ============================== -->
+  <!-- Scripts -->
+  <!-- ============================== -->
+
+  <script src="../js/theme.js"></script>
+
+  <script src="../js/pages-js/profile.js"></script>
+
+</body>
+
 </html>

@@ -81,3 +81,165 @@ exports.updateMyProfile = async (req, res) => {
     });
   }
 };
+// GET current user's saved items
+exports.getMySavedItems = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id).select("savedItems");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: user.savedItems,
+    });
+  } catch (error) {
+    console.error("Get saved items error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to get saved items",
+    });
+  }
+};
+// ADD an item to current user's saved items
+exports.addSavedItem = async (req, res) => {
+  try {
+    const { itemType, externalId, source, title, url } = req.body || {};
+
+    if (
+      !["Paper", "Model"].includes(itemType) ||
+      typeof externalId !== "string" ||
+      !externalId.trim() ||
+      typeof source !== "string" ||
+      !source.trim() ||
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof url !== "string" ||
+      !url.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid item information is required",
+      });
+    }
+
+    const item = {
+      itemType,
+      externalId: externalId.trim(),
+      source: source.trim(),
+      title: title.trim(),
+      url: url.trim(),
+    };
+
+    // Add only if this item is not already saved
+    const user = await User.findOneAndUpdate(
+      {
+        _id: req.user._id,
+        savedItems: {
+          $not: {
+            $elemMatch: {
+              itemType: item.itemType,
+              externalId: item.externalId,
+              source: item.source,
+            },
+          },
+        },
+      },
+      {
+        $push: { savedItems: item },
+      },
+      {
+        new: true,
+        runValidators: true,
+      }
+    ).select("savedItems");
+
+    if (!user) {
+      const existingUser = await User.findById(req.user._id);
+
+      if (!existingUser) {
+        return res.status(404).json({
+          success: false,
+          message: "User not found",
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Item is already saved",
+        alreadySaved: true,
+      });
+    }
+
+    res.status(201).json({
+      success: true,
+      message: "Item saved successfully",
+      data: user.savedItems,
+    });
+  } catch (error) {
+    console.error("Add saved item error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to save item",
+    });
+  }
+};
+// REMOVE an item from current user's saved items
+exports.removeSavedItem = async (req, res) => {
+  try {
+    const { itemType, externalId, source } = req.query;
+
+    if (
+      !["Paper", "Model"].includes(itemType) ||
+      typeof externalId !== "string" ||
+      !externalId.trim() ||
+      typeof source !== "string" ||
+      !source.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid item information is required",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $pull: {
+          savedItems: {
+            itemType,
+            externalId: externalId.trim(),
+            source: source.trim(),
+          },
+        },
+      },
+      { new: true }
+    ).select("savedItems");
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Item removed successfully",
+      data: user.savedItems,
+    });
+  } catch (error) {
+    console.error("Remove saved item error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to remove item",
+    });
+  }
+};
