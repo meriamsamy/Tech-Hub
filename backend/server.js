@@ -1,10 +1,11 @@
 /**
  * Tech Hub — single Express server for the whole team.
  *
- * Every member's routes are defined below, in one clearly marked block per member (spec: routes live in server.js). Route logic lives
- * in controllers/ (+ services/ for external APIs), models in models/.
- * Members whose line says "PLACEHOLDER" still answer 501 Not Implemented.
+ * Every member's routes are defined below, in one clearly marked block per member.
+ * Route logic lives in controllers/ (+ services/ for external APIs),
+ * models in models/.
  */
+
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -13,10 +14,15 @@ const mongoose = require('mongoose');
 const config = require('./config');
 const { connectDB } = require('./config/db');
 const Paper = require('./models/Paper');
+
 const {
   startPaperSyncScheduler,
 } = require('./services/papers/paperSyncScheduler');
-const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+
+const {
+  notFoundHandler,
+  errorHandler,
+} = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -26,116 +32,146 @@ app.use(express.json());
 // ---------------------------------------------------------------------------
 // API routes
 // ---------------------------------------------------------------------------
+
 app.get('/api/health', (req, res) => {
   res.json({
     success: true,
     status: 'ok',
-    database: ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoose.connection.readyState] || 'unknown',
+    database:
+      ['disconnected', 'connected', 'connecting', 'disconnecting'][
+        mongoose.connection.readyState
+      ] || 'unknown',
   });
 });
 
-// Controllers (logic lives in controllers/, services/, validators/, models/)
+// Controllers
 const papersController = require('./controllers/papersController');
-// const modelsController = require('./controllers/modelsController');             // Member 2
+const modelsController = require('./controllers/modelsController');
 const listsController = require('./controllers/listsController');
-// const accountsController = require('./controllers/accountsController');         // Member 5
-// const authController = require('./controllers/authController');                 // Member 5
-// const landingController = require('./controllers/landingController');          // Member 6
-const profileListsController = require('./controllers/profileListsController'); // Member 7
+const profileListsController = require('./controllers/profileListsController');
+const profileController = require('./controllers/profileController');
 
-// Temporary handler for routes that are not built yet: answers 501 for ANY method/sub-path
-// under the prefix. Each owner REPLACES their stub line with real app.get/post/put/delete routes.
-const notImplemented = (message) => (req, res) =>
-  res.status(501).json({ success: false, error: { status: 501, code: 'NOT_IMPLEMENTED', message } });
+// Authentication middleware
+const authMiddleware = require('./middleware/authMiddleware');
 
-// ===== Member 1 — Research Papers (arXiv) — IMPLEMENTED ====================
+// ---------------------------------------------------------------------------
+// Member 1 — Research Papers (arXiv)
+// ---------------------------------------------------------------------------
+
 app.get('/api/papers', papersController.getPapers);
-// `*` (not `:id`) so old-style ids that contain a slash also work: /api/papers/hep-th/9901001
+
 app.get('/api/papers/*', papersController.getPaperById);
 
-// ===== Member 2 — AI Models (Hugging Face API) — PLACEHOLDER ===============
-// Suggested: GET /api/models (search / limit / pagination), GET /api/models/:id
-app.use('/api/models', notImplemented('Member 2: AI Models (Hugging Face API) is not implemented yet.'));
+// ---------------------------------------------------------------------------
+// Member 2 — AI Models (Hugging Face API)
+// ---------------------------------------------------------------------------
 
-// ===== Member 3 — Lists collection, main collection (CRUD) — PLACEHOLDER ==
-// Spec: GET /api/lists (+ at least one filter, e.g. ?category=), GET /api/lists/:id,
-//       POST /api/lists, PUT /api/lists/:id, DELETE /api/lists/:id.
-// 400 for missing data or a wrong id, 404 if not found (throw ApiError, see utils/ApiError.js).
-app.get(
- '/api/lists',
- listsController.getLists
-);
+app.get('/api/models/details', modelsController.getModelById);
 
-app.get(
- '/api/lists/:id',
- listsController.getListById
-);
+app.get('/api/models', modelsController.getModels);
 
-app.post(
- '/api/lists',
- listsController.createList
-);
+// ---------------------------------------------------------------------------
+// Member 3 — Lists collection (CRUD)
+// ---------------------------------------------------------------------------
 
-app.put(
- '/api/lists/:id',
- listsController.updateList
-);
+app.get('/api/lists', listsController.getLists);
 
-app.delete(
- '/api/lists/:id',
- listsController.deleteList
-);
-// ===== Member 5 — Accounts collection (second collection) — PLACEHOLDER ===
-// Spec: GET all (Community Users page) + POST create. Never return password hashes.
+app.get('/api/lists/:id', listsController.getListById);
+
+app.post('/api/lists', listsController.createList);
+
+app.put('/api/lists/:id', listsController.updateList);
+
+app.delete('/api/lists/:id', listsController.deleteList);
+
+// ---------------------------------------------------------------------------
+// Member 5 — Accounts and Authentication
+// ---------------------------------------------------------------------------
+
 const accountsRouter = require('./routes/auth');
+
 app.use('/api/users', accountsRouter);
 app.use('/api/auth', accountsRouter);
 
-// ===== Member 6 — Landing page data — PLACEHOLDER (optional) ===============
-// The landing page may simply call GET /api/lists; delete this line if no endpoint of its own is needed.
-app.use('/api/landing', notImplemented('Member 6: Landing Page data is not implemented yet.'));
+// ---------------------------------------------------------------------------
+// Member 7 — Profile
+// All profile routes require authentication.
+// authMiddleware identifies the signed-in user and sets req.user.
+// ---------------------------------------------------------------------------
 
-// ===== Member 7 — Profile: manage the signed-in user's lists =================
-// Member 5's auth middleware must populate req.user before these handlers run.
+app.use('/api/profile', authMiddleware);
+
+// Get the signed-in user's profile
+app.get('/api/profile', profileController.getMyProfile);
+
+// Update the signed-in user's profile
+app.put('/api/profile', profileController.updateMyProfile);
+
+// Get the signed-in user's lists
 app.get('/api/profile/lists', profileListsController.getMyLists);
+
+// Get one of the signed-in user's lists
 app.get('/api/profile/lists/:id', profileListsController.getMyListById);
+
+// Create a list for the signed-in user
 app.post('/api/profile/lists', profileListsController.createMyList);
+
+// Update one of the signed-in user's lists
 app.put('/api/profile/lists/:id', profileListsController.updateMyList);
+
+// Delete one of the signed-in user's lists
 app.delete('/api/profile/lists/:id', profileListsController.deleteMyList);
 
-// Members 4 (Community Listing/Details) and 5 (Community Users) mainly work in the
-// frontend and consume /api/lists and /api/accounts.
-app.use(express.static(path.join(__dirname, "../frontend")));
+// ---------------------------------------------------------------------------
+// Frontend static files
+// ---------------------------------------------------------------------------
+
+app.use(express.static(path.join(__dirname, '..', 'frontend')));
 
 // Unknown /api/... paths -> JSON 404
 app.use('/api', notFoundHandler);
 
-app.use(express.static(path.join(__dirname, '..', 'frontend')));
-
+// Error handler
 app.use(errorHandler);
 
 // ---------------------------------------------------------------------------
+// Start server
+// ---------------------------------------------------------------------------
+
 async function start() {
   if (config.skipDb) {
-    console.warn('[db] SKIP_DB=true — starting WITHOUT MongoDB. Only database-free endpoints will work.');
+    console.warn(
+      '[db] SKIP_DB=true — starting WITHOUT MongoDB. Only database-free endpoints will work.'
+    );
   } else {
     try {
       await connectDB();
+
       await Paper.createIndexes();
+
       console.log('[db] Paper indexes are ready');
+
       startPaperSyncScheduler();
     } catch (err) {
-      console.error(`[db] Could not connect to MongoDB at ${config.mongoUri}: ${err.message}`);
-      console.error('[db] Start MongoDB, or set SKIP_DB=true in .env to run without it (papers only).');
+      console.error(
+        `[db] Could not connect to MongoDB at ${config.mongoUri}: ${err.message}`
+      );
+
+      console.error(
+        '[db] Start MongoDB, or set SKIP_DB=true in .env to run without it (papers only).'
+      );
+
       process.exit(1);
     }
   }
 
   app.listen(config.port, () => {
-    console.log(`[server] Tech Hub running at http://localhost:${config.port}`);
+    console.log(
+      `[server] Tech Hub running at http://localhost:${config.port}`
+    );
   });
 }
 
 if (require.main === module) start();
 
-module.exports = app; // exported for tests
+module.exports = app;

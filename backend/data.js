@@ -46,14 +46,24 @@ module.exports = {
 
 
     {
-      title: "Machine Learning Beginner Roadmap",
-      description: "Resources for beginners starting their machine learning journey.",
-      category: "Books",
+      title: "Open-Source Language Models",
+      description: "Open-weight language models you can download, run and fine-tune yourself.",
+      category: "Models",
       items: [
         {
-          name: "Hands-On Machine Learning with Scikit-Learn, Keras & TensorFlow",
-          type: "Book",
-          link: "https://www.oreilly.com/library/view/hands-on-machine-learning/9781098125967/"
+          name: "Mistral 7B",
+          type: "AI Model",
+          link: "https://mistral.ai/"
+        },
+        {
+          name: "Qwen",
+          type: "AI Model",
+          link: "https://qwenlm.github.io/"
+        },
+        {
+          name: "Phi-4",
+          type: "AI Model",
+          link: "https://azure.microsoft.com/en-us/products/phi"
         }
       ]
     },
@@ -65,12 +75,12 @@ module.exports = {
       category: "Papers",
       items: [
         {
-          name: "AlexNet",
+          name: "Adam: A Method for Stochastic Optimization",
           type: "Research Paper",
-          link: "https://arxiv.org/abs/1404.5997"
+          link: "https://arxiv.org/abs/1412.6980"
         },
         {
-          name: "ResNet",
+          name: "ResNet: Deep Residual Learning for Image Recognition",
           type: "Research Paper",
           link: "https://arxiv.org/abs/1512.03385"
         }
@@ -98,19 +108,24 @@ module.exports = {
 
 
     {
-      title: "Natural Language Processing Books",
-      description: "Books for learning NLP concepts and applications.",
-      category: "Books",
+      title: "Natural Language Processing Papers",
+      description: "Landmark papers for understanding how machines learn language.",
+      category: "Papers",
       items: [
         {
-          name: "Speech and Language Processing",
-          type: "Book",
-          link: "https://web.stanford.edu/~jurafsky/slp3/"
+          name: "Efficient Estimation of Word Representations (Word2Vec)",
+          type: "Research Paper",
+          link: "https://arxiv.org/abs/1301.3781"
         },
         {
-          name: "Natural Language Processing with Transformers",
-          type: "Book",
-          link: "https://www.oreilly.com/library/view/natural-language-processing/9781098136789/"
+          name: "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+          type: "Research Paper",
+          link: "https://arxiv.org/abs/1907.11692"
+        },
+        {
+          name: "Language Models are Few-Shot Learners (GPT-3)",
+          type: "Research Paper",
+          link: "https://arxiv.org/abs/2005.14165"
         }
       ]
     },
@@ -141,19 +156,19 @@ module.exports = {
 
 
     {
-      title: "Programming Books Collection",
-      description: "Books that help developers improve programming skills.",
-      category: "Books",
+      title: "Image Generation Essentials",
+      description: "The paper behind diffusion models and the model that made them popular.",
+      category: "Mixed",
       items: [
         {
-          name: "Clean Code",
-          type: "Book",
-          link: "https://www.oreilly.com/library/view/clean-code-a/9780136083238/"
+          name: "Denoising Diffusion Probabilistic Models",
+          type: "Research Paper",
+          link: "https://arxiv.org/abs/2006.11239"
         },
         {
-          name: "The Pragmatic Programmer",
-          type: "Book",
-          link: "https://pragprog.com/titles/tpp20/the-pragmatic-programmer/"
+          name: "Stable Diffusion",
+          type: "AI Model",
+          link: "https://stability.ai/stable-image"
         }
       ]
     },
@@ -161,18 +176,23 @@ module.exports = {
 
     {
       title: "Reinforcement Learning Resources",
-      description: "Resources for understanding reinforcement learning and intelligent agents.",
+      description: "Papers and models for understanding reinforcement learning and intelligent agents.",
       category: "Mixed",
       items: [
         {
-          name: "Deep Q-Network",
+          name: "Playing Atari with Deep Reinforcement Learning (DQN)",
           type: "Research Paper",
           link: "https://arxiv.org/abs/1312.5602"
         },
         {
-          name: "Reinforcement Learning: An Introduction",
-          type: "Book",
-          link: "http://incompleteideas.net/book/the-book-2nd.html"
+          name: "Proximal Policy Optimization Algorithms",
+          type: "Research Paper",
+          link: "https://arxiv.org/abs/1707.06347"
+        },
+        {
+          name: "DeepSeek R1",
+          type: "AI Model",
+          link: "https://www.deepseek.com/"
         }
       ]
     },
@@ -189,9 +209,9 @@ module.exports = {
           link: "https://www.nist.gov/itl/ai-risk-management-framework"
         },
         {
-          name: "Fairness and Machine Learning",
-          type: "Book",
-          link: "https://fairmlbook.org/"
+          name: "Model Cards for Model Reporting",
+          type: "Research Paper",
+          link: "https://arxiv.org/abs/1810.03993"
         }
       ]
     }

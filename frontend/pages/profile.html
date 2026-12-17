@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>profile page | Tech Hub</title>
+    <title>Profile Page | Tech Hub</title>
 
     <!-- Global Styles -->
     <link rel="stylesheet" href="../css/globals.css" />
@@ -12,104 +12,193 @@
     <!-- Theme Styles -->
     <link rel="stylesheet" href="../css/themes.css" />
 
+    <!-- Component Styles -->
     <link rel="stylesheet" href="../css/components/navbar.css" />
     <link rel="stylesheet" href="../css/components/footer.css" />
     <link rel="stylesheet" href="../css/components/item-card.css" />
     <link rel="stylesheet" href="../css/components/search-bar.css" />
     <link rel="stylesheet" href="../css/components/filter.css" />
+
+    <!-- Page Styles -->
     <link rel="stylesheet" href="../css/pages-css/profile.css" />
   </head>
+
   <body class="dark-theme">
     <div class="page-shell">
+
+      <!-- Navbar -->
       <div id="header"></div>
 
       <main>
-        <!-- Main profile card -->
+
+        <!-- ============================== -->
+        <!-- Main Profile Card -->
+        <!-- ============================== -->
+
         <section class="profile-card">
+
           <div class="profile-top">
+
             <div class="user-info">
+
               <div class="avatar" aria-label="User avatar placeholder">
+
                 <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
                   <circle cx="32" cy="21" r="10"></circle>
                   <path d="M13 54c1.5-11 8.5-17 19-17s17.5 6 19 17"></path>
                 </svg>
+
               </div>
 
               <div class="user-copy">
+
                 <p class="small-label">MEMBER PROFILE</p>
-                <h2 id="user-name">user name</h2>
-                <p class="user-meta">
-                  AI Engineer <span>•</span> Alexandria, Egypt
-                </p>
+
+                <h2 id="user-name">User Name</h2>
+
+                <p class="user-meta">Tech Hub Member</p>
+
               </div>
+
             </div>
 
+            <!-- Profile Actions -->
             <div class="profile-actions">
-              <a class="button button-outline" href="#">Settings</a>
-              <a class="button button-dark" href="#">Edit Profile</a>
+
+              <a
+                class="button button-outline"
+                href="#"
+                id="settings-button">
+                Settings
+              </a>
+
+              <a
+                class="button button-dark"
+                href="#"
+                id="edit-profile-button">
+                Edit Profile
+              </a>
+
             </div>
+
           </div>
 
           <div class="profile-divider"></div>
 
+          <!-- About Section -->
           <div class="about-section">
+
             <div class="section-heading">
+
               <div>
+
                 <p class="small-label">GET TO KNOW ME</p>
+
                 <h3>About Me</h3>
+
               </div>
+
               <span class="heading-mark">01</span>
+
             </div>
+
             <p class="bio">
-              Short bio and personal information goes here. Tell the community a
-              little about your interests, experience, and what you are working
-              on.
+              Tell the community a little about yourself, your interests,
+              and what you are working on.
             </p>
+
           </div>
 
-          <div class="skills-section">
-            <div class="section-heading">
-              <div>
-                <p class="small-label">WHAT I WORK WITH</p>
-                <h3>Skills</h3>
-              </div>
-              <span class="heading-mark">02</span>
-            </div>
-
-            <div class="skill-list">
-              <span class="skill-tag">AI</span>
-              <span class="skill-tag">Machine Learning</span>
-              <span class="skill-tag">Python</span>
-              <span class="skill-tag">Web Development</span>
-              <span class="skill-tag">Deep Learning</span>
-            </div>
-          </div>
         </section>
 
-        <!-- User lists -->
-        <section class="user-lists-section" aria-labelledby="user-lists-title">
+
+        <!-- ============================== -->
+        <!-- User Lists Section -->
+        <!-- ============================== -->
+
+        <section
+          class="user-lists-section"
+          aria-labelledby="user-lists-title">
+
+          <!-- Lists Heading -->
           <div class="section-heading user-lists-heading">
+
             <div>
+
               <p class="small-label">YOUR RESEARCH SPACE</p>
+
               <h3 id="user-lists-title">My Lists</h3>
+
               <p class="collection-description">
                 All your saved papers and AI models, organized in one place.
               </p>
+
             </div>
-            <span class="heading-mark" id="lists-count">0 LISTS</span>
+
+            <span class="heading-mark" id="lists-count">
+              0 LISTS
+            </span>
+
           </div>
 
-          <div id="user-lists" class="collections" aria-live="polite">
-            <p class="profile-empty">Loading your lists...</p>
+
+          <!-- Lists Toolbar -->
+          <div class="lists-toolbar">
+
+            <div class="lists-toolbar__info">
+
+              <p>
+                Organize your research collections and saved resources.
+              </p>
+
+            </div>
+
+            <button
+              type="button"
+              id="add-list-button"
+              class="button button-dark">
+
+              <span aria-hidden="true">+</span>
+              Create New List
+
+            </button>
+
           </div>
+
+
+          <!-- Lists Container -->
+          <div
+            id="user-lists"
+            class="collections"
+            aria-live="polite">
+
+            <p class="profile-empty">
+              Loading your lists...
+            </p>
+
+          </div>
+
         </section>
 
       </main>
+
+
+      <!-- ============================== -->
+      <!-- Footer -->
+      <!-- ============================== -->
+
       <footer class="footer">
+
         <div id="footer-container"></div>
+
       </footer>
+
     </div>
+
+
+    <!-- Scripts -->
     <script src="../js/theme.js"></script>
     <script src="../js/pages-js/profile.js"></script>
+
   </body>
 </html>

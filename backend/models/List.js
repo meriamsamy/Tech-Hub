@@ -17,8 +17,9 @@ const listSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: ["Models", "Papers", "Books", "Mixed"],
+      enum: ["Models", "Papers", "Mixed"],
     },
+
     visibility: {
       type: String,
       enum: ["public", "private"],

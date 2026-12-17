@@ -1,27 +1,28 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
-body{
+body {
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: 'JetBrains Mono', monospace;
     flex-direction: column;
     background-color: var(--page-background);
-    color: white;
+    color: var(--primary-text);
     margin: 0;
     padding: 0;
     min-height: 100vh;
 }
 
-#holder{
+#holder {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     flex-direction: column;
     gap: 12px;
-    flex: 1;   
+    flex: 1;
     justify-content: center;
     margin: 180px;
+    color: var(--primary-text);
 }
 
 #header {
@@ -47,7 +48,7 @@ body{
     transform: translateX(-50%);
 }
 
-#reset_forum{
+#reset_forum {
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -56,56 +57,76 @@ body{
     font-family: inherit;
 }
 
-#user_pass{
+#user_pass,
+#user_pass_confirm {
     width: 400px;
     height: 25px;
     margin: 5px;
+    padding: 5px 10px;
+    box-sizing: content-box;
     font-family: inherit;
+    color: var(--primary-text);
+    background-color: var(--light-surface);
+    border: 1px solid var(--paper-card-border);
+    border-radius: 6px;
 }
 
-#user_pass_confirm{
-    width: 400px;
-    height: 25px;
-    margin: 5px;
-    font-family: inherit;
+#user_pass:focus,
+#user_pass_confirm:focus {
+    outline: none;
+    border-color: var(--accent-color);
 }
 
-#reset_pass_confirm{
+#user_pass::placeholder,
+#user_pass_confirm::placeholder {
+    color: var(--secondary-text);
+}
+
+#reset_pass_confirm {
     margin-top: 10px;
     font-family: inherit;
     transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
     width: 150px;
-    font-family: inherit;
+    background-color: var(--accent-color);
+    color: #1d1d1d;
+    border: none;
+    border-radius: 6px;
+    padding: 10px;
+    cursor: pointer;
 }
 
-#reset_pass_confirm:hover{
+#reset_pass_confirm:hover {
     box-shadow: 0 8px 10px rgba(0, 5, 17, 0.2);
     transform: translateY(-4px);
 }
 
-#holder a{
-    color:whitesmoke;
+#holder a {
+    color: var(--accent-color);
+    transition: opacity 0.3s ease;
 }
 
-#holder a:hover{
-    color:rgb(171, 171, 255);
+#holder a:hover {
+    opacity: 0.75;
 }
 
-#holder a:visited{
-    color: rgb(171, 171, 255);
+#holder a:visited {
+    color: var(--accent-color);
 }
 
-#pass_error{
+#pass_error {
     font-family: inherit;
+    color: var(--secondary-text);
 }
 
 #main_title {
     font-size: 2rem;
     font-weight: 700;
     margin-bottom: 10px;
+    color: var(--primary-text);
 }
 
 #title_description {
     font-size: 1rem;
     font-weight: 500;
+    color: var(--secondary-text);
 }
