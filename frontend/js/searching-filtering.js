@@ -1,234 +1,107 @@
 function initializeSearchFiltering() {
 
+    const searchInput =
+        document.getElementById("searchInput");
 
-const searchInput =
-document.getElementById("searchInput");
+    const typeFilter =
+        document.getElementById("typeFilter");
 
+    const categoryFilter =
+        document.getElementById("categoryFilter");
 
-const typeFilter =
-document.getElementById("typeFilter");
+    const ratingFilter =
+        document.getElementById("ratingFilter");
 
+    const sortFilter =
+        document.getElementById("sortFilter");
 
-const categoryFilter =
-document.getElementById("categoryFilter");
 
+    function filterItems() {
 
-const ratingFilter =
-document.getElementById("ratingFilter");
+        const searchValue =
+            searchInput.value.toLowerCase();
 
+        const type =
+            typeFilter.value;
 
-const difficultyFilter =
-document.getElementById("difficultyFilter");
+        const category =
+            categoryFilter.value;
 
+        const rating =
+            Number(ratingFilter.value);
 
-const sortFilter =
-document.getElementById("sortFilter");
+        const cards =
+            document.querySelectorAll(".content-card");
 
 
+        cards.forEach(card => {
 
+            const name =
+                card.dataset.name?.toLowerCase() || "";
 
-function filterItems(){
+            const author =
+                card.dataset.author?.toLowerCase() || "";
 
+            const tags =
+                card.dataset.tags?.toLowerCase() || "";
 
-const searchValue =
-searchInput.value.toLowerCase();
+            const cardType =
+                card.dataset.type;
 
+            const cardCategory =
+                card.dataset.category;
 
+            const cardRating =
+                Number(card.dataset.rating);
 
-const type =
-typeFilter.value;
 
+            // Search
+            const matchesSearch =
+                name.includes(searchValue) ||
+                author.includes(searchValue) ||
+                tags.includes(searchValue);
 
-const category =
-categoryFilter.value;
 
+            // Type
+            const matchesType =
+                type === "all" ||
+                cardType === type;
 
 
-const rating =
-Number(ratingFilter.value);
+            // Category
+            const matchesCategory =
+                category === "all" ||
+                cardCategory === category;
 
 
+            // Rating
+            const matchesRating =
+                cardRating >= rating;
 
-const difficulty =
-difficultyFilter.value;
 
+            if (
+                matchesSearch &&
+                matchesType &&
+                matchesCategory &&
+                matchesRating
+            ) {
+                card.style.display = "block";
+            } else {
+                card.style.display = "none";
+            }
 
+        });
 
-const cards =
-document.querySelectorAll(".content-card");
+    }
 
 
-
-cards.forEach(card => {
-
-
-
-const name =
-card.dataset.name?.toLowerCase() || "";
-
-
-
-const author =
-card.dataset.author?.toLowerCase() || "";
-
-
-
-const tags =
-card.dataset.tags?.toLowerCase() || "";
-
-
-
-const cardType =
-card.dataset.type;
-
-
-
-const cardCategory =
-card.dataset.category;
-
-
-
-const cardRating =
-Number(card.dataset.rating);
-
-
-
-const cardDifficulty =
-card.dataset.difficulty;
-
-
-
-// Search
-
-const matchesSearch =
-
-name.includes(searchValue)
-
-||
-author.includes(searchValue)
-
-||
-tags.includes(searchValue);
-
-
-
-// Type
-
-const matchesType =
-
-type === "all"
-
-||
-
-cardType === type;
-
-
-
-
-// Category
-
-const matchesCategory =
-
-category === "all"
-
-||
-
-cardCategory === category;
-
-
-
-
-// Rating
-
-const matchesRating =
-
-cardRating >= rating;
-
-
-
-// Difficulty
-
-const matchesDifficulty =
-
-difficulty === "all"
-
-||
-
-cardDifficulty === difficulty;
-
-
-
-if(
-
-matchesSearch
-
-&& matchesType
-
-&& matchesCategory
-
-&& matchesRating
-
-&& matchesDifficulty
-
-)
-
-{
-
-card.style.display="block";
+    searchInput.addEventListener("input", filterItems);
+    typeFilter.addEventListener("change", filterItems);
+    categoryFilter.addEventListener("change", filterItems);
+    ratingFilter.addEventListener("change", filterItems);
 
 }
 
-else
-
-{
-
-card.style.display="none";
-
-}
-
-
-
-});
-
-
-}
-
-
-
-
-
-searchInput.addEventListener(
-"input",
-filterItems
-);
-
-
-typeFilter.addEventListener(
-"change",
-filterItems
-);
-
-
-categoryFilter.addEventListener(
-"change",
-filterItems
-);
-
-
-ratingFilter.addEventListener(
-"change",
-filterItems
-);
-
-
-difficultyFilter.addEventListener(
-"change",
-filterItems
-);
-
-
-
-}
 
 // Run after the component is loaded
 initializeSearchFiltering();

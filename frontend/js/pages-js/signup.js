@@ -10,26 +10,46 @@ form.addEventListener("submit", async (event) => {
     const email = email_input.value.trim();
     const username = username_input.value.trim();
     const pass = password_input.value;
-    
+
     email_exists.textContent = "";
+
     try {
-        const res = await fetch("/api/users", {
+        const res = await fetch("http://localhost:5000/api/users", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username, email, password: pass }),
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                username,
+                email,
+                password: pass
+            }),
         });
+
         const data = await res.json();
+
         if (!res.ok) {
-            email_exists.textContent = data.error;
+            email_exists.textContent = data.error || "Signup failed. Please try again.";
             return;
         }
- 
-        sessionStorage.setItem("user_email", data.email);
-        sessionStorage.setItem("username", data.username);
+
+        // Save authentication token
+        localStorage.setItem("token", data.token);
+
+        // Save user information
+        localStorage.setItem("user_email", data.user.email);
+        localStorage.setItem("username", data.user.username);
+
+        // Redirect to profile page
         window.location.href = "profile.html";
+
     } catch (err) {
-        email_exists.textContent = "Couldn't reach the server, try again";
+        console.error("Signup error:", err);
+        email_exists.textContent = "Couldn't reach the server, try again.";
     }
 });
 
-email_input.addEventListener("input", () => email_exists.textContent = "");
+// Clear error when email changes
+email_input.addEventListener("input", () => {
+    email_exists.textContent = "";
+});

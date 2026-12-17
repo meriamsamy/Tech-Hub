@@ -1,5 +1,36 @@
 const mongoose = require("mongoose");
 
+const savedItemSchema = new mongoose.Schema(
+  {
+    itemType: {
+      type: String,
+      enum: ["Paper", "Model"],
+      required: true,
+    },
+    externalId: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    source: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    url: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, trim: true },
@@ -8,10 +39,16 @@ const userSchema = new mongoose.Schema(
     bio: { type: String, default: "", maxlength: 200 },
     avatar: { type: String, default: "/Tech-Hub-main/assets/img/coolglassesedited.png" },
     role: { type: String, enum: ["member", "admin"], default: "member" },
-    resetToken: String,          // hashed one-time token for "forgot password"
-    resetTokenExpires: Date,     // token stops working after this time
+    resetToken: String,
+    resetTokenExpires: Date,
+
+    // User's saved papers and AI models
+    savedItems: {
+      type: [savedItemSchema],
+      default: [],
+    },
   },
-  { timestamps: true }           // adds createdAt / updatedAt automatically
+  { timestamps: true }
 );
 
 module.exports = mongoose.model("User", userSchema);

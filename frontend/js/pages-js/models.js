@@ -1,6 +1,4 @@
-
 // Load Navbar and Footer
-
 
 async function loadPageComponents() {
     const isSubPage = window.location.pathname.includes("/pages/");
@@ -70,34 +68,209 @@ async function loadPageComponents() {
 
 loadPageComponents();
 
-// 1. AI MODELS DATA
 
+// ======================================================
+// SAVED ITEMS - BACKEND INTEGRATION
+// ======================================================
+
+const SAVED_ITEMS_API_URL = "http://localhost:5000/api/profile/saved-items";
+
+let savedItems = [];
+
+function getAuthHeaders() {
+    const token = localStorage.getItem("token");
+
+    return {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`
+    };
+}
+
+
+// Fetch saved items belonging to the logged-in user
+async function fetchSavedItems() {
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+        savedItems = [];
+        return;
+    }
+
+    try {
+        const response = await fetch(SAVED_ITEMS_API_URL, {
+            method: "GET",
+            headers: getAuthHeaders()
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Failed to load saved items");
+        }
+
+        savedItems = result.data || [];
+
+    } catch (error) {
+        console.error("Error fetching saved items:", error);
+        savedItems = [];
+    }
+}
+
+
+// Check whether a model is already saved
+function isModelSaved(model) {
+
+    return savedItems.some(item =>
+        item.itemType === "Model" &&
+        item.externalId === model.id &&
+        item.source === "huggingface"
+    );
+}
+
+
+// Save a model
+async function saveModel(model) {
+
+    if (!localStorage.getItem("token")) {
+        alert("Please log in to save models.");
+        return false;
+    }
+
+    try {
+        const response = await fetch(SAVED_ITEMS_API_URL, {
+            method: "POST",
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                itemType: "Model",
+                externalId: model.id,
+                source: "huggingface",
+                title: model.name,
+                url: model.url
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Failed to save model");
+        }
+
+        await fetchSavedItems();
+
+        return true;
+
+    } catch (error) {
+        console.error("Error saving model:", error);
+        alert(error.message);
+        return false;
+    }
+}
+
+
+// Remove a saved model
+async function unsaveModel(model) {
+
+    try {
+        const params = new URLSearchParams({
+            itemType: "Model",
+            externalId: model.id,
+            source: "huggingface"
+        });
+
+        const response = await fetch(
+            `${SAVED_ITEMS_API_URL}?${params.toString()}`,
+            {
+                method: "DELETE",
+                headers: getAuthHeaders()
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Failed to remove model");
+        }
+
+        await fetchSavedItems();
+
+        return true;
+
+    } catch (error) {
+        console.error("Error removing model:", error);
+        alert(error.message);
+        return false;
+    }
+}
+
+
+// Toggle save/remove
+async function toggleModelSaved(model) {
+
+    if (isModelSaved(model)) {
+        return await unsaveModel(model);
+    }
+
+    return await saveModel(model);
+}
+
+
+// Update save buttons in both card and modal
+function updateModelSaveButtons(model) {
+
+    const buttonText = isModelSaved(model)
+        ? "Remove from List"
+        : "Add to List";
+
+    const card = [...document.querySelectorAll(".item-card--model")]
+        .find(card => card.dataset.modelId === model.id);
+
+    if (card) {
+        const cardButton = card.querySelector(".model-card-add-to-list");
+
+        if (cardButton) {
+            cardButton.textContent = buttonText;
+        }
+    }
+
+    if (currentModel && currentModel.id === model.id) {
+        const modalButton = document.querySelector(".model-add-to-list");
+
+        if (modalButton) {
+            modalButton.textContent = buttonText;
+        }
+    }
+}
+
+
+// ======================================================
+// 1. AI MODELS DATA
+// ======================================================
 
 let models = [];
 
-
 function normalizeApiModel(apiModel) {
-    const id = apiModel.id.toLowerCase();
-
 
     return {
         id: apiModel.id,
-name: apiModel.name,
+        name: apiModel.name,
         company: apiModel.author || "Unknown",
         year: apiModel.lastModified
             ? new Date(apiModel.lastModified).getFullYear()
             : "N/A",
-category: apiModel.task || "Other",
-description: apiModel.description || "Description not provided by the developer.",
+        category: apiModel.task || "Other",
+        description: apiModel.description || "Description not provided by the developer.",
         url: `https://huggingface.co/${apiModel.id}`,
         downloads: apiModel.downloads || 0,
         likes: apiModel.likes || 0
     };
 }
 
+
 async function fetchModels() {
+
     try {
-const response = await fetch("http://localhost:5000/api/models?limit=50");
+        const response = await fetch("http://localhost:5000/api/models?limit=50");
 
         if (!response.ok) {
             throw new Error("Failed to fetch models");
@@ -121,13 +294,20 @@ const response = await fetch("http://localhost:5000/api/models?limit=50");
 }
 
 
+// ======================================================
 // 2. GET MODELS CONTAINER
+// ======================================================
 
 const modelsList = document.getElementById("models-list");
 
 // Current Selected Model
 let currentModel = null;
+
+
+// ======================================================
 // 3. DISPLAY MODELS
+// ======================================================
+
 function getModelRating(modelName) {
 
     const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
@@ -147,6 +327,7 @@ function getModelRating(modelName) {
     return `⭐ ${average} / 5 (${ratedReviews.length} Ratings)`;
 }
 
+
 function displayModels(modelsToDisplay) {
 
     modelsList.innerHTML = "";
@@ -165,6 +346,9 @@ function displayModels(modelsToDisplay) {
         const modelCard = document.createElement("article");
 
         modelCard.className = "content-card item-card item-card--model";
+
+        // Store model ID on the card
+        modelCard.dataset.modelId = model.id;
 
         modelCard.innerHTML = `
             <div class="item-card__header">
@@ -218,55 +402,36 @@ function displayModels(modelsToDisplay) {
 
         modelsList.appendChild(modelCard);
 
+        // Display model rating
         modelCard.querySelector(".model-card-rating").textContent =
             getModelRating(model.name);
 
+
+        // Saved Items Button
         const addToListButton = modelCard.querySelector(".model-card-add-to-list");
 
-        const savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+        addToListButton.textContent = isModelSaved(model)
+            ? "Remove from List"
+            : "Add to List";
 
-        const isSaved = savedModels.some(
-            savedModel => savedModel.name === model.name
-        );
-
-        addToListButton.textContent =
-            isSaved ? "Remove from List" : "Add to List";
-
-        addToListButton.addEventListener("click", (event) => {
+        addToListButton.addEventListener("click", async (event) => {
 
             event.stopPropagation();
 
-            let savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+            addToListButton.disabled = true;
 
-            const modelExists = savedModels.some(
-                savedModel => savedModel.name === model.name
-            );
+            const success = await toggleModelSaved(model);
 
-            if (modelExists) {
-
-                savedModels = savedModels.filter(
-                    savedModel => savedModel.name !== model.name
-                );
-
-                addToListButton.textContent = "Add to List";
-
-            } else {
-
-                savedModels.push(model);
-
-                addToListButton.textContent = "Remove from List";
+            if (success) {
+                updateModelSaveButtons(model);
             }
 
-            localStorage.setItem("myModels", JSON.stringify(savedModels));
-
-            const modalButton = document.querySelector(".model-add-to-list");
-
-            if (currentModel && currentModel.name === model.name) {
-                modalButton.textContent = addToListButton.textContent;
-            }
+            addToListButton.disabled = false;
 
         });
 
+
+        // Open model modal when clicking the card
         modelCard.addEventListener("click", (event) => {
 
             if (event.target.closest("a") || event.target.closest("button")) {
@@ -281,9 +446,13 @@ function displayModels(modelsToDisplay) {
 
 }
 
+
+// ======================================================
 // 4. LOAD SEARCH AND FILTERS
+// ======================================================
 
 async function loadSearchFilter() {
+
     const container = document.getElementById("searching-filtering-container");
 
     if (!container) return;
@@ -303,6 +472,8 @@ async function loadSearchFilter() {
         console.error(error);
     }
 }
+
+
 function getAverageRating(modelName) {
 
     const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
@@ -319,26 +490,33 @@ function getAverageRating(modelName) {
     return total / ratedReviews.length;
 }
 
+
+// ======================================================
 // 5. SETUP MODEL FILTERS
+// ======================================================
 
 function setupModelFilters() {
 
     const searchInput = document.getElementById("searchInput");
     const categoryFilter = document.getElementById("categoryFilter");
     const sortFilter = document.getElementById("sortFilter");
-const ratingFilter = document.getElementById("ratingFilter");
- ratingFilter.innerHTML = `
-    <option value="0">Any Rating</option>
-    <option value="1">⭐ 1+</option>
-    <option value="2">⭐ 2+</option>
-    <option value="3">⭐ 3+</option>
-    <option value="4">⭐ 4+</option>
-    <option value="5">⭐ 5</option>
-`;
-   // Remove filters not supported by model data
-    ["typeFilter", "difficultyFilter"].forEach(id => {
-    document.getElementById(id)?.closest(".filter-group")?.remove();
-});
+    const ratingFilter = document.getElementById("ratingFilter");
+
+    ratingFilter.innerHTML = `
+        <option value="0">Any Rating</option>
+        <option value="1">⭐ 1+</option>
+        <option value="2">⭐ 2+</option>
+        <option value="3">⭐ 3+</option>
+        <option value="4">⭐ 4+</option>
+        <option value="5">⭐ 5</option>
+    `;
+
+    // Remove filters not supported by model data
+    document.getElementById("typeFilter")
+        ?.closest(".filter-group")
+        ?.remove();
+
+
     // Add actual model categories
     const categories = [...new Set(models.map(model => model.category))];
 
@@ -351,75 +529,75 @@ const ratingFilter = document.getElementById("ratingFilter");
 
     // Keep only supported sorting options
     sortFilter.innerHTML = `
-    <option value="default">Default</option>
-    <option value="newest">Newest</option>
-    <option value="highest-rated">Highest Rated</option>
-`;
+        <option value="default">Default</option>
+        <option value="newest">Newest</option>
+        <option value="highest-rated">Highest Rated</option>
+    `;
 
-  
-function filterModels() {
 
-    const searchValue = searchInput.value.toLowerCase().trim();
-    const selectedCategory = categoryFilter.value;
-    const selectedSort = sortFilter.value;
-    const selectedRating = Number(ratingFilter.value);
+    function filterModels() {
 
-    // Search and Category Filter
-    let filteredModels = models.filter(model => {
+        const searchValue = searchInput.value.toLowerCase().trim();
+        const selectedCategory = categoryFilter.value;
+        const selectedSort = sortFilter.value;
+        const selectedRating = Number(ratingFilter.value);
 
-        const searchableText = `
-            ${model.name}
-            ${model.company}
-            ${model.description}
-            ${model.category}
-        `.toLowerCase();
+        // Search and Category Filter
+        let filteredModels = models.filter(model => {
 
-        const matchesSearch = searchableText.includes(searchValue);
+            const searchableText = `
+                ${model.name}
+                ${model.company}
+                ${model.description}
+                ${model.category}
+            `.toLowerCase();
 
-        const matchesCategory =
-            selectedCategory === "all" ||
-            model.category === selectedCategory;
+            const matchesSearch = searchableText.includes(searchValue);
 
-        return matchesSearch && matchesCategory;
-    });
+            const matchesCategory =
+                selectedCategory === "all" ||
+                model.category === selectedCategory;
 
-    // Rating Filter
-    filteredModels = filteredModels.filter(model => {
-        return selectedRating === 0 ||
-            getAverageRating(model.name) >= selectedRating;
-    });
-
-    // Sorting
-    if (selectedSort === "newest") {
-        filteredModels.sort((a, b) => b.year - a.year);
-    }
-
-    if (selectedSort === "highest-rated" || selectedSort === "rating") {
-        filteredModels.sort((a, b) => {
-            return getAverageRating(b.name) - getAverageRating(a.name);
+            return matchesSearch && matchesCategory;
         });
-    }
 
-    if (selectedSort === "reviews") {
-        filteredModels.sort((a, b) => {
-            return getReviewCount(b.name) - getReviewCount(a.name);
+        // Rating Filter
+        filteredModels = filteredModels.filter(model => {
+            return selectedRating === 0 ||
+                getAverageRating(model.name) >= selectedRating;
         });
+
+        // Sorting
+        if (selectedSort === "newest") {
+            filteredModels.sort((a, b) => b.year - a.year);
+        }
+
+        if (selectedSort === "highest-rated" || selectedSort === "rating") {
+            filteredModels.sort((a, b) => {
+                return getAverageRating(b.name) - getAverageRating(a.name);
+            });
+        }
+
+        if (selectedSort === "reviews") {
+            filteredModels.sort((a, b) => {
+                return getReviewCount(b.name) - getReviewCount(a.name);
+            });
+        }
+
+        displayModels(filteredModels);
     }
 
-    displayModels(filteredModels);
+    // Event Listeners
+    searchInput.addEventListener("input", filterModels);
+    categoryFilter.addEventListener("change", filterModels);
+    sortFilter.addEventListener("change", filterModels);
+    ratingFilter.addEventListener("change", filterModels);
 }
 
-// Event Listeners
-searchInput.addEventListener("input", filterModels);
-categoryFilter.addEventListener("change", filterModels);
-sortFilter.addEventListener("change", filterModels);
-ratingFilter.addEventListener("change", filterModels);
-}
 
-
-
-
-// 4. CREATE MODEL DETAILS MODAL
+// ======================================================
+// 6. CREATE MODEL DETAILS MODAL
+// ======================================================
 
 function createModelModal() {
 
@@ -445,39 +623,41 @@ function createModelModal() {
 
                 <p class="model-modal__company"></p>
 
-            <div class="model-modal__actions">
+                <div class="model-modal__actions">
 
-    <a
-        class="item-card__button model-modal__link"
-        href="#"
-        target="_blank"
-        rel="noopener noreferrer"
-    >
-        View Model ↗
-    </a>
+                    <a
+                        class="item-card__button model-modal__link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        View Model ↗
+                    </a>
 
-    <button class="item-card__button model-add-to-list">
-        Add to List
-    </button>
+                    <button class="item-card__button model-add-to-list">
+                        Add to List
+                    </button>
 
-            </div>
-<div class="model-modal__rating">
-    <h3>Rating & Reviews</h3>
+                </div>
 
-    <div class="model-rating-summary"></div>
+                <div class="model-modal__rating">
+                    <h3>Rating & Reviews</h3>
 
-    <button class="model-add-review">
-        Add Review
-    </button>
+                    <div class="model-rating-summary"></div>
 
-    <div class="model-reviews-list"></div>
-</div>
+                    <button class="model-add-review">
+                        Add Review
+                    </button>
 
-<div class="model-modal__comments">
-    <h3>Comments</h3>
+                    <div class="model-reviews-list"></div>
+                </div>
 
-    <div class="model-comments-list"></div>
-</div>
+                <div class="model-modal__comments">
+                    <h3>Comments</h3>
+
+                    <div class="model-comments-list"></div>
+                </div>
+
             </div>
 
         </div>
@@ -485,38 +665,37 @@ function createModelModal() {
 
     document.body.appendChild(modal);
 }
+
+
+// ======================================================
+// 7. SETUP MODEL SAVED ITEMS BUTTON IN MODAL
+// ======================================================
+
 function setupModelList() {
 
     const addToListButton = document.querySelector(".model-add-to-list");
 
-    addToListButton.addEventListener("click", () => {
+    addToListButton.addEventListener("click", async () => {
 
         if (!currentModel) return;
 
-        let savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
+        addToListButton.disabled = true;
 
-        const modelExists = savedModels.some(
-            model => model.name === currentModel.name
-        );
+        const success = await toggleModelSaved(currentModel);
 
-        if (modelExists) {
-            savedModels = savedModels.filter(
-                model => model.name !== currentModel.name
-            );
-
-            addToListButton.textContent = "Add to List";
-
-        } else {
-            savedModels.push(currentModel);
-
-            addToListButton.textContent = "Remove from List";
+        if (success) {
+            updateModelSaveButtons(currentModel);
         }
 
-        localStorage.setItem("myModels", JSON.stringify(savedModels));
+        addToListButton.disabled = false;
 
     });
 }
-// REVIEW FORM
+
+
+// ======================================================
+// 8. REVIEW FORM
+// ======================================================
 
 function createModelReviewForm() {
 
@@ -571,45 +750,50 @@ function createModelReviewForm() {
 
         });
 
-    });reviewForm.querySelector(".model-submit-review").addEventListener("click", () => {
-
-    const comment = reviewForm.querySelector(".model-review-input").value.trim();
-
-    if (selectedRating === 0 && comment === "") {
-        alert("Please add a rating or a comment.");
-        return;
-    }
-
-    const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-
-    if (!allReviews[currentModel.name]) {
-        allReviews[currentModel.name] = [];
-    }
-
-    allReviews[currentModel.name].push({
-        rating: selectedRating,
-        comment: comment,
-        date: new Date().toLocaleDateString()
     });
 
-    localStorage.setItem("modelReviews", JSON.stringify(allReviews));
-displayModelReviews(currentModel);
- 
+    reviewForm.querySelector(".model-submit-review").addEventListener("click", () => {
 
+        const comment = reviewForm.querySelector(".model-review-input").value.trim();
 
-    reviewForm.querySelector(".model-review-input").value = "";
-    selectedRating = 0;
+        if (selectedRating === 0 && comment === "") {
+            alert("Please add a rating or a comment.");
+            return;
+        }
 
-    reviewForm.querySelectorAll(".model-review-star").forEach(star => {
-        star.classList.remove("active");
+        const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
+
+        if (!allReviews[currentModel.name]) {
+            allReviews[currentModel.name] = [];
+        }
+
+        allReviews[currentModel.name].push({
+            rating: selectedRating,
+            comment: comment,
+            date: new Date().toLocaleDateString()
+        });
+
+        localStorage.setItem("modelReviews", JSON.stringify(allReviews));
+
+        displayModelReviews(currentModel);
+
+        reviewForm.querySelector(".model-review-input").value = "";
+        selectedRating = 0;
+
+        reviewForm.querySelectorAll(".model-review-star").forEach(star => {
+            star.classList.remove("active");
+        });
+
+        reviewForm.style.display = "none";
+
     });
-
-    reviewForm.style.display = "none";
-
-});
 
 }
-// DISPLAY MODEL REVIEWS
+
+
+// ======================================================
+// 9. DISPLAY MODEL REVIEWS
+// ======================================================
 
 function displayModelReviews(model) {
 
@@ -635,72 +819,79 @@ function displayModelReviews(model) {
 
     reviews.forEach((review, index) => {
 
-    if (review.rating > 0) {
-        const reviewItem = document.createElement("div");
+        if (review.rating > 0) {
 
-        reviewItem.innerHTML = `
-            <p>⭐ ${review.rating} / 5 — ${review.date}</p>
-            <button class="model-delete-review" data-index="${index}">
-                Delete
-            </button>
-        `;
+            const reviewItem = document.createElement("div");
 
-        reviewsList.appendChild(reviewItem);
-    }
+            reviewItem.innerHTML = `
+                <p>⭐ ${review.rating} / 5 — ${review.date}</p>
+                <button class="model-delete-review" data-index="${index}">
+                    Delete
+                </button>
+            `;
 
-    if (review.comment) {
-        const commentItem = document.createElement("div");
+            reviewsList.appendChild(reviewItem);
+        }
 
-        commentItem.innerHTML = `
-            <p>${review.comment} — ${review.date}</p>
-            <button class="model-delete-review" data-index="${index}">
-                Delete
-            </button>
-        `;
+        if (review.comment) {
 
-        commentsList.appendChild(commentItem);
-    }
+            const commentItem = document.createElement("div");
 
-});
-document.querySelectorAll(".model-delete-review").forEach(button => {
+            commentItem.innerHTML = `
+                <p>${review.comment} — ${review.date}</p>
+                <button class="model-delete-review" data-index="${index}">
+                    Delete
+                </button>
+            `;
 
-    button.addEventListener("click", () => {
-
-        const index = Number(button.dataset.index);
-
-        const confirmDelete = confirm("Are you sure you want to delete this review?");
-
-        if (!confirmDelete) return;
-
-        const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-
-        allReviews[model.name].splice(index, 1);
-
-        localStorage.setItem("modelReviews", JSON.stringify(allReviews));
-
-        displayModelReviews(model);
+            commentsList.appendChild(commentItem);
+        }
 
     });
 
-});
+    document.querySelectorAll(".model-delete-review").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            const index = Number(button.dataset.index);
+
+            const confirmDelete = confirm("Are you sure you want to delete this review?");
+
+            if (!confirmDelete) return;
+
+            const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
+
+            allReviews[model.name].splice(index, 1);
+
+            localStorage.setItem("modelReviews", JSON.stringify(allReviews));
+
+            displayModelReviews(model);
+
+        });
+
+    });
+
     if (reviews.length === 0) {
         reviewsList.textContent = "No reviews yet.";
         commentsList.textContent = "No comments yet.";
-    displayModels(models);}
+
+        displayModels(models);
+    }
 }
-// 5. OPEN MODEL DETAILS
+
+
+// ======================================================
+// 10. OPEN MODEL DETAILS
+// ======================================================
 
 function openModelModal(model) {
 
     currentModel = model;
-const savedModels = JSON.parse(localStorage.getItem("myModels")) || [];
 
-const isSaved = savedModels.some(
-    savedModel => savedModel.name === model.name
-);
+    // Set saved button state from backend data
+    document.querySelector(".model-add-to-list").textContent =
+        isModelSaved(model) ? "Remove from List" : "Add to List";
 
-document.querySelector(".model-add-to-list").textContent =
-    isSaved ? "Remove from List" : "Add to List";
     const modal = document.getElementById("model-modal");
 
     modal.querySelector(".model-modal__title").textContent = model.name;
@@ -711,12 +902,18 @@ document.querySelector(".model-add-to-list").textContent =
         `Developed by ${model.company} | ${model.year} | ${model.category}`;
 
     modal.querySelector(".model-modal__link").href = model.url;
-displayModelReviews(model);
+
+    displayModelReviews(model);
+
     modal.classList.add("active");
 
     document.body.classList.add("modal-open");
 }
-// 6. CLOSE MODEL DETAILS
+
+
+// ======================================================
+// 11. CLOSE MODEL DETAILS
+// ======================================================
 
 function closeModelModal() {
 
@@ -726,7 +923,11 @@ function closeModelModal() {
 
     document.body.classList.remove("modal-open");
 }
-// 7. MODAL EVENTS
+
+
+// ======================================================
+// 12. MODAL EVENTS
+// ======================================================
 
 function setupModelModalEvents() {
 
@@ -737,14 +938,24 @@ function setupModelModalEvents() {
     modal.querySelector(".model-modal__overlay").addEventListener("click", closeModelModal);
 
 }
-// 8. INITIALIZE MODEL MODAL
+
+
+// ======================================================
+// 13. INITIALIZE MODEL PAGE
+// ======================================================
 
 createModelModal();
 setupModelList();
 createModelReviewForm();
 setupModelModalEvents();
+
 async function initializeModelsPage() {
+
+    // Load saved items before displaying models
+    await fetchSavedItems();
+
     await fetchModels();
+
     await loadSearchFilter();
 }
 

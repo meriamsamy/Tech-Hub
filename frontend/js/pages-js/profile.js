@@ -1,60 +1,114 @@
-const PROFILE_KEY = "profileData";
-const PAPERS_KEY = "myPapers";
-const MODELS_KEY = "myModels";
+const API_BASE_URL = "http://localhost:5000/api";
 
-const defaultProfile = {
-  name: "User Name",
-  role: "AI Engineer",
-  location: "Alexandria, Egypt",
-  bio: "Short bio and personal information goes here. Tell the community a little about your interests, experience, and what you are working on.",
-  skills: [
-    "AI",
-    "Machine Learning",
-    "Python",
-    "Web Development",
-    "Deep Learning",
-  ],
-};
+const PROFILE_ENDPOINT = `${API_BASE_URL}/profile`;
+const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;
+const SAVED_ITEMS_ENDPOINT = `${API_BASE_URL}/profile/saved-items`;
 
-function getStorage(key, defaultValue = []) {
-  try {
-    const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : defaultValue;
-  } catch (error) {
-    console.error(`Error reading ${key}:`, error);
-    return defaultValue;
-  }
+let savedItems = [];
+let currentProfile = null;
+let userLists = [];
+
+// ==========================================
+// Authentication
+// ==========================================
+
+function getAuthToken() {
+  return (
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    localStorage.getItem("accessToken")
+  );
 }
 
-function saveStorage(key, data) {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-    return true;
-  } catch (error) {
-    console.error(`Error saving ${key}:`, error);
-    alert("Unable to save your data.");
-    return false;
-  }
-}
+function getAuthHeaders() {
+  const token = getAuthToken();
 
-function loadProfileData() {
-  let profile = getStorage(PROFILE_KEY, null);
-
-  if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
-    profile = { ...defaultProfile };
-    saveStorage(PROFILE_KEY, profile);
-  }
-
-  return {
-    ...defaultProfile,
-    ...profile,
-    skills: Array.isArray(profile.skills)
-      ? profile.skills
-      : defaultProfile.skills,
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
   };
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
 }
 
-let currentProfile = loadProfileData();
+function clearAuthTokens() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("authToken");
+  localStorage.removeItem("accessToken");
+}
+
+async function parseResponse(response) {
+  try {
+    return await response.json();
+  } catch {
+    throw new Error("Invalid server response.");
+  }
+}
+
+function getErrorMessage(payload, fallback) {
+  return (
+    payload?.message ||
+    payload?.error?.message ||
+    payload?.error ||
+    fallback
+  );
+}
+
+function handleUnauthorized() {
+  clearAuthTokens();
+
+  currentProfile = null;
+  userLists = [];
+  savedItems = [];
+
+  closeModal();
+  renderAuthRequired();
+}
+
+// ==========================================
+// Profile API
+// ==========================================
+
+async function loadProfileData() {
+  const token = getAuthToken();
+
+  if (!token) {
+    const error = new Error("AUTH_REQUIRED");
+    error.authRequired = true;
+    throw error;
+  }
+
+  const response = await fetch(PROFILE_ENDPOINT, {
+    method: "GET",
+    headers: getAuthHeaders(),
+  });
+
+  const payload = await parseResponse(response);
+
+  if (response.status === 401) {
+    const error = new Error("AUTH_REQUIRED");
+    error.authRequired = true;
+    throw error;
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      getErrorMessage(payload, "Failed to load profile.")
+    );
+  }
+
+  currentProfile = payload.data || payload.user || payload;
+
+  return currentProfile;
+}
+
+// ==========================================
+// Load Navbar and Footer
+// ==========================================
 
 async function loadComponent(container, path, name) {
   if (!container) {
@@ -74,6 +128,7 @@ async function loadComponent(container, path, name) {
     fixComponentPaths(container);
 
     console.log(`${name} loaded successfully.`);
+
     return true;
   } catch (error) {
     console.error(`Error loading ${name}:`, error);
@@ -87,18 +142,13 @@ function fixComponentPaths(container) {
 
     if (!href) return;
 
-    // Home is inside the same pages folder
     if (href === "index.html") {
       link.setAttribute("href", "index.html");
-    }
-
-    // Other pages are inside the root pages folder
-    else if (href.startsWith("pages/")) {
+    } else if (href.startsWith("pages/")) {
       link.setAttribute("href", "../" + href);
     }
   });
 
-  // Fix image paths
   container.querySelectorAll("img").forEach((img) => {
     ["src", "data-dark-src", "data-light-src"].forEach((attribute) => {
       const value = img.getAttribute(attribute);
@@ -132,51 +182,64 @@ async function loadPageComponents() {
   }
 
   await Promise.all([
-    loadComponent(headerContainer, "../components/navbar.html", "Navbar"),
-    loadComponent(footerContainer, "../components/footer.html", "Footer"),
+    loadComponent(
+      headerContainer,
+      "../components/navbar.html",
+      "Navbar"
+    ),
+    loadComponent(
+      footerContainer,
+      "../components/footer.html",
+      "Footer"
+    ),
   ]);
+
   const savedTheme = localStorage.getItem("theme") || "dark";
 
-  applyTheme(savedTheme);
-  updateThemeIcons(savedTheme);
+  if (typeof applyTheme === "function") {
+    applyTheme(savedTheme);
+  }
+
+  if (typeof updateThemeIcons === "function") {
+    updateThemeIcons(savedTheme);
+  }
 }
 
+// ==========================================
+// Display Profile
+// ==========================================
+
 function displayProfile() {
+  if (!currentProfile) return;
+
   const nameElement = document.getElementById("user-name");
   const metaElement = document.querySelector(".user-meta");
   const bioElement = document.querySelector(".bio");
-  const skillsContainer = document.querySelector(".skill-list");
 
   if (nameElement) {
-    nameElement.textContent = currentProfile.name;
+    nameElement.textContent = currentProfile.username || "User";
   }
 
   if (metaElement) {
-    metaElement.textContent = `${currentProfile.role} • ${currentProfile.location}`;
+    metaElement.textContent =
+      currentProfile.role || "Tech Hub Member";
   }
 
   if (bioElement) {
-    bioElement.textContent = currentProfile.bio;
+    bioElement.textContent =
+      currentProfile.bio || "No bio added yet.";
   }
 
-  if (skillsContainer) {
-    skillsContainer.innerHTML = "";
+  const actions = document.querySelector(".profile-actions");
 
-    if (currentProfile.skills.length === 0) {
-      skillsContainer.textContent = "No skills added yet.";
-      return;
-    }
-
-    currentProfile.skills.forEach((skill) => {
-      const skillTag = document.createElement("span");
-
-      skillTag.className = "skill-tag";
-      skillTag.textContent = skill;
-
-      skillsContainer.appendChild(skillTag);
-    });
+  if (actions) {
+    actions.style.display = "";
   }
 }
+
+// ==========================================
+// Modal
+// ==========================================
 
 function createModal() {
   if (document.getElementById("profile-modal")) return;
@@ -219,7 +282,8 @@ function openModal(content) {
 
   const modal = document.getElementById("profile-modal");
 
-  document.getElementById("profile-modal-content").innerHTML = content;
+  document.getElementById("profile-modal-content").innerHTML =
+    content;
 
   modal.classList.add("active");
 
@@ -227,10 +291,16 @@ function openModal(content) {
 }
 
 function closeModal() {
-    document.getElementById("profile-modal")?.classList.remove("active");
+  document
+    .getElementById("profile-modal")
+    ?.classList.remove("active");
 
-    document.body.classList.remove("profile-modal-open");
+  document.body.classList.remove("profile-modal-open");
 }
+
+// ==========================================
+// Escape HTML
+// ==========================================
 
 function escapeHTML(value) {
   return String(value ?? "").replace(
@@ -242,12 +312,19 @@ function escapeHTML(value) {
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#039;",
-      })[char],
+      })[char]
   );
 }
 
+// ==========================================
+// Edit Profile
+// ==========================================
+
 function editProfile() {
-  const skillsValue = currentProfile.skills.join(", ");
+  if (!currentProfile) {
+    alert("Please log in to edit your profile.");
+    return;
+  }
 
   openModal(`
     <p class="small-label">PERSONAL INFORMATION</p>
@@ -261,58 +338,25 @@ function editProfile() {
     <form id="edit-profile-form" class="profile-form">
 
       <div class="profile-form__field">
-        <label for="edit-name">Full Name</label>
+        <label for="edit-name">Username</label>
+
         <input
           type="text"
           id="edit-name"
-          name="name"
-          value="${escapeHTML(currentProfile.name)}"
+          name="username"
+          value="${escapeHTML(currentProfile.username)}"
           required
         >
       </div>
 
-      <div class="profile-form__row">
-
-        <div class="profile-form__field">
-          <label for="edit-role">Current Role</label>
-          <input
-            type="text"
-            id="edit-role"
-            name="role"
-            value="${escapeHTML(currentProfile.role)}"
-          >
-        </div>
-
-        <div class="profile-form__field">
-          <label for="edit-location">Location</label>
-          <input
-            type="text"
-            id="edit-location"
-            name="location"
-            value="${escapeHTML(currentProfile.location)}"
-          >
-        </div>
-
-      </div>
-
       <div class="profile-form__field">
         <label for="edit-bio">About Me</label>
+
         <textarea
           id="edit-bio"
           name="bio"
           rows="4"
-        >${escapeHTML(currentProfile.bio)}</textarea>
-      </div>
-
-      <div class="profile-form__field">
-        <label for="edit-skills">Skills</label>
-        <input
-          type="text"
-          id="edit-skills"
-          name="skills"
-          value="${escapeHTML(skillsValue)}"
-        >
-        <small>Separate skills using commas.</small>
+        >${escapeHTML(currentProfile.bio || "")}</textarea>
       </div>
 
       <div class="profile-form__actions">
@@ -335,42 +379,81 @@ function editProfile() {
     </form>
   `);
 
-  document.getElementById("cancel-edit").addEventListener("click", closeModal);
+  document
+    .getElementById("cancel-edit")
+    .addEventListener("click", closeModal);
 
   document
     .getElementById("edit-profile-form")
-    .addEventListener("submit", (event) => {
+    .addEventListener("submit", async (event) => {
       event.preventDefault();
 
       const formData = new FormData(event.currentTarget);
 
       const updatedProfile = {
-        name: formData.get("name").trim(),
-        role: formData.get("role").trim(),
-        location: formData.get("location").trim(),
+        username: formData.get("username").trim(),
         bio: formData.get("bio").trim(),
-
-        skills: formData
-          .get("skills")
-          .split(",")
-          .map((skill) => skill.trim())
-          .filter((skill) => skill !== ""),
       };
 
-      if (!updatedProfile.name) {
-        alert("Please enter your name.");
+      if (!updatedProfile.username) {
+        alert("Please enter your username.");
         return;
       }
 
-      if (saveStorage(PROFILE_KEY, updatedProfile)) {
-        currentProfile = updatedProfile;
+      const submitButton = event.currentTarget.querySelector(
+        'button[type="submit"]'
+      );
+
+      submitButton.disabled = true;
+      submitButton.textContent = "Saving...";
+
+      try {
+        const response = await fetch(PROFILE_ENDPOINT, {
+          method: "PUT",
+          headers: getAuthHeaders(),
+          body: JSON.stringify(updatedProfile),
+        });
+
+        const payload = await parseResponse(response);
+
+        if (response.status === 401) {
+          handleUnauthorized();
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(
+            getErrorMessage(payload, "Failed to update profile.")
+          );
+        }
+
+        currentProfile = payload.data || payload.user || payload;
+
         displayProfile();
         closeModal();
+
+        alert("Profile updated successfully.");
+      } catch (error) {
+        console.error("Profile update error:", error);
+
+        alert(error.message || "Unable to update profile.");
+
+        submitButton.disabled = false;
+        submitButton.textContent = "Save Changes";
       }
     });
 }
 
+// ==========================================
+// Settings
+// ==========================================
+
 function openSettings() {
+  if (!currentProfile) {
+    alert("Please sign up or log in to access your account settings.");
+    return;
+  }
+
   openModal(`
     <p class="small-label">ACCOUNT PREFERENCES</p>
 
@@ -384,80 +467,1141 @@ function openSettings() {
 
       <div>
         <strong>Profile Information</strong>
-        <p>Your profile information is saved locally.</p>
+        <p>Your profile information is stored in your account.</p>
       </div>
 
       <div>
-        <strong>Saved Collections</strong>
-        <p>Your papers and models are stored in their respective lists.</p>
+        <strong>Saved Items</strong>
+        <p>
+          Your saved AI models and research papers are stored
+          separately from your custom collections.
+        </p>
+      </div>
+
+      <div>
+        <strong>Custom Lists</strong>
+        <p>
+          Create and manage your own collections to organize
+          papers, models, and other resources.
+        </p>
       </div>
 
       <div>
         <strong>Account Security</strong>
-        <p>Account authentication will be connected to the backend later.</p>
+        <p>Your account is protected through authentication.</p>
       </div>
 
     </div>
   `);
 }
 
-function getSavedPapers() {
-  const papers = getStorage(PAPERS_KEY, []);
-  return Array.isArray(papers) ? papers : [];
+// ==========================================
+// List Item Helpers
+// ==========================================
+
+function getListItemName(item) {
+  const source = item.paper || item.model || item;
+
+  return (
+    source.title ||
+    source.name ||
+    source.model_name ||
+    item.name ||
+    item.title ||
+    "Untitled item"
+  );
 }
 
-function getSavedModels() {
-  const models = getStorage(MODELS_KEY, []);
-  return Array.isArray(models) ? models : [];
+function getListItemDescription(item) {
+  const source = item.paper || item.model || item;
+
+  return (
+    source.description ||
+    item.description ||
+    "No description available."
+  );
 }
 
-function updateCollectionCounts() {
-  const papers = getSavedPapers();
-  const models = getSavedModels();
+function getListItemUrl(item) {
+  const source = item.paper || item.model || item;
 
-  const modelsCount = document.querySelector(".models-card .item-count");
-  const papersCount = document.querySelector(".papers-card .item-count");
+  const candidate =
+    source.url ||
+    source.link ||
+    source.model_url ||
+    item.url ||
+    item.link ||
+    "";
 
-  if (modelsCount) {
-    modelsCount.textContent = `${models.length} Models`;
+  if (!candidate) return "";
+
+  try {
+    const parsed = new URL(candidate, window.location.origin);
+
+    return ["http:", "https:"].includes(parsed.protocol)
+      ? parsed.href
+      : "";
+  } catch {
+    return "";
+  }
+}
+
+function normalizeListResponse(payload) {
+  const data = payload?.data ?? payload?.lists ?? payload;
+
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.lists)) return data.lists;
+
+  return [];
+}
+
+// ==========================================
+// List API Helper
+// ==========================================
+
+async function sendListRequest(url, method, body = null) {
+  const options = {
+    method,
+    headers: getAuthHeaders(),
+  };
+
+  if (body !== null) {
+    options.body = JSON.stringify(body);
   }
 
-  if (papersCount) {
-    papersCount.textContent = `${papers.length} Papers`;
+  const response = await fetch(url, options);
+
+  const payload = await parseResponse(response);
+
+  if (response.status === 401) {
+    handleUnauthorized();
+
+    throw new Error("Your session has expired. Please log in again.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      getErrorMessage(payload, "Something went wrong.")
+    );
+  }
+
+  if (payload.success === false) {
+    throw new Error(
+      getErrorMessage(payload, "The operation failed.")
+    );
+  }
+
+  return payload;
+}
+
+// ==========================================
+// Saved Items Helpers
+// ==========================================
+
+function normalizeSavedItemsResponse(payload) {
+  const data = payload?.data ?? payload?.savedItems ?? payload;
+
+  if (Array.isArray(data)) return data;
+
+  if (Array.isArray(data?.savedItems)) return data.savedItems;
+
+  if (Array.isArray(data?.items)) return data.items;
+
+  return [];
+}
+
+// ==========================================
+// Saved Items Loading and Errors
+// ==========================================
+
+function renderSavedItemsLoading() {
+  const container = document.getElementById("saved-items");
+
+  if (container) {
+    container.innerHTML =
+      '<p class="profile-empty">Loading your saved items...</p>';
   }
 }
 
-function displayCollection(type) {
-  const isPapers = type === "papers";
+function renderSavedItemsError(message) {
+  const container = document.getElementById("saved-items");
 
-  const items = isPapers ? getSavedPapers() : getSavedModels();
+  if (!container) return;
 
-  const title = isPapers ? "My Papers" : "My Models";
+  container.innerHTML = `
+    <div class="profile-error">
 
-  const emptyMessage = isPapers
-    ? "You haven't added any papers yet."
-    : "You haven't added any models yet.";
+      <p>${escapeHTML(message)}</p>
 
-  let itemsHTML = "";
+      <button
+        type="button"
+        class="text-link collection-card__view"
+        id="retry-saved-items">
+        Try again ↻
+      </button>
 
-  items.forEach((item) => {
-    const itemTitle = item.title || item.name || item.model_name || "Untitled";
+    </div>
+  `;
 
-    const description = item.description || "No description available.";
+  document
+    .getElementById("retry-saved-items")
+    ?.addEventListener("click", loadMySavedItems);
+}
 
-    const category =
-      item.category || item.type || (isPapers ? "Research Paper" : "AI Model");
+// ==========================================
+// Load Saved Items from MongoDB
+// ==========================================
 
-    const url = item.url || item.link || item.model_url || "";
+async function loadMySavedItems() {
+  const token = getAuthToken();
 
-    itemsHTML += `
+  if (!token) {
+    savedItems = [];
+    renderSavedItems();
+    return;
+  }
+
+  renderSavedItemsLoading();
+
+  try {
+    const response = await fetch(SAVED_ITEMS_ENDPOINT, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+
+    const payload = await parseResponse(response);
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        getErrorMessage(
+          payload,
+          `Could not load saved items (HTTP ${response.status}).`
+        )
+      );
+    }
+
+    if (payload.success === false) {
+      throw new Error(
+        getErrorMessage(payload, "Could not load saved items.")
+      );
+    }
+
+    savedItems = normalizeSavedItemsResponse(payload);
+
+    renderSavedItems();
+  } catch (error) {
+    console.error("Failed to load saved items:", error);
+
+    renderSavedItemsError(
+      error.message ||
+      "Unable to load your saved items. Please try again."
+    );
+  }
+}
+
+// ==========================================
+// Render Saved Items
+// ==========================================
+
+function renderSavedItems() {
+  const container = document.getElementById("saved-items");
+  const countElement = document.getElementById("saved-items-count");
+
+  if (!container) return;
+
+  if (countElement) {
+    countElement.textContent =
+      `${savedItems.length} ${
+        savedItems.length === 1 ? "ITEM" : "ITEMS"
+      }`;
+  }
+
+  if (savedItems.length === 0) {
+    container.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No saved items yet</h3>
+
+        <p>
+          AI models and research papers you bookmark
+          will appear here.
+        </p>
+
+      </div>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = savedItems.map((item, index) => {
+    const title = getListItemName(item);
+
+    const type =
+      item.itemType ||
+      item.type ||
+      item.category ||
+      "Saved Item";
+
+    const url = getListItemUrl(item);
+    const source = item.source || "";
+
+    return `
+      <article class="collection-card saved-item-card">
+
+        <div class="collection-card__main">
+
+          <div class="collection-card__content">
+
+            <div class="collection-card__meta">
+
+              <span class="collection-card__category">
+                ${escapeHTML(type)}
+              </span>
+
+              ${
+                source
+                  ? `
+                    <span class="collection-number">
+                      ${escapeHTML(source)}
+                    </span>
+                  `
+                  : ""
+              }
+
+            </div>
+
+            <h3>${escapeHTML(title)}</h3>
+
+          </div>
+
+        </div>
+
+        <div class="collection-card__footer">
+
+          <span class="collection-card__count">
+            Saved Item ${String(index + 1).padStart(2, "0")}
+          </span>
+
+          <div class="collection-card__actions">
+
+            ${
+              url
+                ? `
+                  <a
+                    href="${escapeHTML(url)}"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-link collection-card__view">
+                    Open Item ↗
+                  </a>
+                `
+                : `
+                  <span class="collection-card__view">
+                    No link available
+                  </span>
+                `
+            }
+
+          </div>
+
+        </div>
+
+      </article>
+    `;
+  }).join("");
+}
+
+// ==========================================
+// Lists Loading and Errors
+// ==========================================
+
+function renderListsLoading() {
+  const container = document.getElementById("user-lists");
+
+  if (container) {
+    container.innerHTML =
+      '<p class="profile-empty">Loading your lists...</p>';
+  }
+}
+
+function renderListsError(message) {
+  const container = document.getElementById("user-lists");
+
+  if (!container) return;
+
+  container.innerHTML = `
+    <div class="profile-error">
+
+      <p>${escapeHTML(message)}</p>
+
+      <button
+        type="button"
+        class="text-link collection-card__view"
+        id="retry-load-lists">
+        Try again ↻
+      </button>
+
+    </div>
+  `;
+
+  document
+    .getElementById("retry-load-lists")
+    ?.addEventListener("click", loadMyLists);
+}
+
+// ==========================================
+// Authentication Required State
+// ==========================================
+
+function renderAuthRequired() {
+  currentProfile = null;
+  userLists = [];
+  savedItems = [];
+
+  const nameElement = document.getElementById("user-name");
+  const metaElement = document.querySelector(".user-meta");
+  const bioElement = document.querySelector(".bio");
+
+  const countElement = document.getElementById("lists-count");
+  const savedItemsCount = document.getElementById("saved-items-count");
+
+  const actions = document.querySelector(".profile-actions");
+
+  const listsContainer = document.getElementById("user-lists");
+  const savedItemsContainer = document.getElementById("saved-items");
+
+  if (nameElement) {
+    nameElement.textContent = "Guest";
+  }
+
+  if (metaElement) {
+    metaElement.textContent = "Not signed in";
+  }
+
+  if (bioElement) {
+    bioElement.textContent =
+      "Please sign up or log in to create your Tech Hub profile and connect with the community.";
+  }
+
+  if (countElement) {
+    countElement.textContent = "0 LISTS";
+  }
+
+  if (savedItemsCount) {
+    savedItemsCount.textContent = "0 ITEMS";
+  }
+
+  if (actions) {
+    actions.style.display = "none";
+  }
+
+  const addButton = document.getElementById("add-list-button");
+
+  if (addButton) {
+    addButton.style.display = "none";
+  }
+
+  if (listsContainer) {
+    listsContainer.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No lists available</h3>
+
+        <p>
+          You need to log in to create and manage
+          your custom collections.
+        </p>
+
+      </div>
+    `;
+  }
+
+  if (savedItemsContainer) {
+    savedItemsContainer.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No saved items available</h3>
+
+        <p>
+          Please log in to view your saved AI models
+          and research papers.
+        </p>
+
+      </div>
+    `;
+  }
+}
+
+// ==========================================
+// Add List Button
+// ==========================================
+
+function setupAddListButton() {
+  const listsContainer = document.getElementById("user-lists");
+
+  if (!listsContainer) return;
+
+  let addButton = document.getElementById("add-list-button");
+
+  if (!addButton) {
+    addButton = document.createElement("button");
+
+    addButton.id = "add-list-button";
+    addButton.type = "button";
+    addButton.className = "button button-dark";
+
+    addButton.textContent = "+ Create New List";
+
+    listsContainer.parentElement.insertBefore(
+      addButton,
+      listsContainer
+    );
+  }
+
+  // Prevent adding the same event listener more than once.
+  addButton.onclick = openCreateListForm;
+}
+
+// ==========================================
+// List Form - Items
+// ==========================================
+
+function addItemFormRow(item = {}) {
+  const container = document.getElementById("list-items-fields");
+
+  if (!container) return;
+
+  const row = document.createElement("div");
+
+  row.className = "list-item-form-row";
+
+  row.innerHTML = `
+    <div class="profile-form__field">
+      <label>Item Name</label>
+
+      <input
+        type="text"
+        name="item-name"
+        placeholder="e.g. Attention Is All You Need"
+        value="${escapeHTML(item.name || "")}"
+      >
+    </div>
+
+    <div class="profile-form__field">
+      <label>Item Type</label>
+
+      <input
+        type="text"
+        name="item-type"
+        placeholder="Paper, Model, Book..."
+        value="${escapeHTML(item.type || "")}"
+      >
+    </div>
+
+    <div class="profile-form__field">
+      <label>Item Link</label>
+
+      <input
+        type="url"
+        name="item-link"
+        placeholder="https://example.com"
+        value="${escapeHTML(item.link || item.url || "")}"
+      >
+    </div>
+
+    <button
+      type="button"
+      class="button button-outline remove-list-item">
+      Remove Item
+    </button>
+  `;
+
+  row
+    .querySelector(".remove-list-item")
+    .addEventListener("click", () => {
+      row.remove();
+    });
+
+  container.appendChild(row);
+}
+
+function collectListItems() {
+  const rows = document.querySelectorAll(
+    "#list-items-fields .list-item-form-row"
+  );
+
+  const items = [];
+
+  for (const row of rows) {
+    const name = row.querySelector('[name="item-name"]').value.trim();
+    const type = row.querySelector('[name="item-type"]').value.trim();
+    const link = row.querySelector('[name="item-link"]').value.trim();
+
+    if (!name && !type && !link) continue;
+
+    if (!name || !type || !link) {
+      throw new Error(
+        "Please complete the name, type, and link for every item."
+      );
+    }
+
+    let parsedURL;
+
+    try {
+      parsedURL = new URL(link);
+    } catch {
+      throw new Error("Please enter a valid item link.");
+    }
+
+    if (!["http:", "https:"].includes(parsedURL.protocol)) {
+      throw new Error("Item links must use HTTP or HTTPS.");
+    }
+
+    items.push({
+      name,
+      type,
+      link,
+    });
+  }
+
+  return items;
+}
+
+// ==========================================
+// Create / Edit List Form
+// ==========================================
+
+function openListForm(list = null) {
+  if (!currentProfile) {
+    alert("Please log in to manage your lists.");
+    return;
+  }
+
+  const isEditing = Boolean(list);
+
+  const existingItems = Array.isArray(list?.items)
+    ? list.items
+    : [];
+
+  const title = isEditing ? "Edit List" : "Create New List";
+
+  openModal(`
+    <p class="small-label">YOUR COLLECTIONS</p>
+
+    <h2 class="profile-modal__title">${title}</h2>
+
+    <p class="profile-modal__intro">
+      ${
+        isEditing
+          ? "Update your collection information."
+          : "Create a collection to organize your resources."
+      }
+    </p>
+
+    <form id="list-form" class="profile-form">
+
+      <div class="profile-form__field">
+        <label for="list-title">List Title</label>
+
+        <input
+          type="text"
+          id="list-title"
+          name="title"
+          maxlength="100"
+          placeholder="e.g. Machine Learning Papers"
+          value="${escapeHTML(list?.title || "")}"
+          required
+        >
+      </div>
+
+      <div class="profile-form__field">
+        <label for="list-description">Description</label>
+
+        <textarea
+          id="list-description"
+          name="description"
+          rows="3"
+          placeholder="Describe your collection..."
+          required
+        >${escapeHTML(list?.description || "")}</textarea>
+      </div>
+
+      <div class="profile-form__field">
+        <label for="list-category">Category</label>
+
+        <select id="list-category" name="category" required>
+
+          <option value="Models"
+            ${list?.category === "Models" ? "selected" : ""}>
+            Models
+          </option>
+
+          <option value="Papers"
+            ${list?.category === "Papers" ? "selected" : ""}>
+            Papers
+          </option>
+
+          <option value="Mixed"
+            ${!list?.category || list.category === "Mixed" ? "selected" : ""}>
+            Mixed
+          </option>
+
+        </select>
+      </div>
+
+      <div class="profile-form__field">
+        <label for="list-visibility">Visibility</label>
+
+        <select id="list-visibility" name="visibility">
+
+          <option
+            value="public"
+            ${list?.visibility === "public" ? "selected" : ""}>
+            Public
+          </option>
+
+          <option
+            value="private"
+            ${!list || list.visibility !== "public" ? "selected" : ""}>
+            Private
+          </option>
+
+        </select>
+      </div>
+
+      <div class="profile-form__field">
+
+        <label>List Items</label>
+
+        <p class="profile-modal__intro">
+          Add papers, models, or other resources.
+        </p>
+
+        <div id="list-items-fields"></div>
+
+        <button
+          type="button"
+          class="button button-outline"
+          id="add-list-item">
+          + Add Item
+        </button>
+
+      </div>
+
+      <div class="profile-form__actions">
+
+        <button
+          type="button"
+          class="button button-outline"
+          id="cancel-list-form">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="button button-dark">
+          ${isEditing ? "Save Changes" : "Create List"}
+        </button>
+
+      </div>
+
+    </form>
+  `);
+
+  existingItems.forEach((item) => {
+    addItemFormRow({
+      name: item.name || getListItemName(item),
+      type: item.type || item.itemType || item.category || "",
+      link: item.link || item.url || getListItemUrl(item),
+    });
+  });
+
+  if (!isEditing || existingItems.length === 0) {
+    addItemFormRow();
+  }
+
+  document
+    .getElementById("add-list-item")
+    .addEventListener("click", () => {
+      addItemFormRow();
+    });
+
+  document
+    .getElementById("cancel-list-form")
+    .addEventListener("click", closeModal);
+
+  document
+    .getElementById("list-form")
+    .addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const form = event.currentTarget;
+
+      const submitButton = form.querySelector(
+        'button[type="submit"]'
+      );
+
+      try {
+        const formData = new FormData(form);
+
+        const listData = {
+          title: formData.get("title").trim(),
+          description: formData.get("description").trim(),
+          category: formData.get("category"),
+          visibility: formData.get("visibility"),
+          items: collectListItems(),
+        };
+
+        if (!listData.title) {
+          throw new Error("Please enter a list title.");
+        }
+
+        if (!listData.description) {
+          throw new Error("Please enter a list description.");
+        }
+
+        if (
+          !["Models", "Papers", "Mixed"].includes(
+            listData.category
+          )
+        ) {
+          throw new Error("Please select a valid category.");
+        }
+
+        if (!["public", "private"].includes(listData.visibility)) {
+          throw new Error("Please select a valid visibility.");
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Saving...";
+
+        const endpoint = isEditing
+          ? `${MY_LISTS_ENDPOINT}/${encodeURIComponent(list._id || list.id)}`
+          : MY_LISTS_ENDPOINT;
+
+        await sendListRequest(
+          endpoint,
+          isEditing ? "PUT" : "POST",
+          listData
+        );
+
+        closeModal();
+
+        await loadMyLists();
+
+        alert(
+          isEditing
+            ? "List updated successfully."
+            : "List created successfully."
+        );
+      } catch (error) {
+        console.error("List save error:", error);
+
+        alert(error.message || "Unable to save list.");
+
+        if (submitButton) {
+          submitButton.disabled = false;
+          submitButton.textContent = isEditing
+            ? "Save Changes"
+            : "Create List";
+        }
+      }
+    });
+}
+
+function openCreateListForm() {
+  openListForm();
+}
+
+function openEditListForm(list) {
+  openListForm(list);
+}
+
+// ==========================================
+// Delete List
+// ==========================================
+
+async function deleteMyList(listId) {
+  if (!listId) {
+    alert("Invalid list ID.");
+    return;
+  }
+
+  const confirmed = confirm(
+    "Are you sure you want to delete this list? This action cannot be undone."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    await sendListRequest(
+      `${MY_LISTS_ENDPOINT}/${encodeURIComponent(listId)}`,
+      "DELETE"
+    );
+
+    await loadMyLists();
+
+    alert("List deleted successfully.");
+  } catch (error) {
+    console.error("Delete list error:", error);
+
+    alert(error.message || "Unable to delete this list.");
+  }
+}
+
+// ==========================================
+// Render My Lists
+// ==========================================
+
+function renderMyLists() {
+  const container = document.getElementById("user-lists");
+  const count = document.getElementById("lists-count");
+
+  if (!container) return;
+
+  if (count) {
+    count.textContent =
+      `${userLists.length} ${
+        userLists.length === 1 ? "LIST" : "LISTS"
+      }`;
+  }
+
+  const addButton = document.getElementById("add-list-button");
+
+  if (addButton) {
+    addButton.style.display = currentProfile ? "" : "none";
+  }
+
+  if (userLists.length === 0) {
+    container.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No lists yet</h3>
+
+        <p>
+          You haven't created any custom lists yet.
+          Create your first list to organize your resources.
+        </p>
+
+      </div>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = userLists.map((list, index) => {
+    const id = list._id || list.id || "";
+    const title = list.title || "Untitled list";
+
+    const description =
+      list.description || "No description added.";
+
+    const category = list.category || "Mixed";
+
+    const visibility = String(
+      list.visibility || (list.isPublic ? "public" : "private")
+    ).toLowerCase();
+
+    const isPublic = visibility === "public";
+
+    const items = Array.isArray(list.items) ? list.items : [];
+
+    return `
+      <article
+        class="collection-card"
+        data-list-id="${escapeHTML(id)}">
+
+        <div class="collection-card__main">
+
+          <div class="collection-card__content">
+
+            <div class="collection-card__meta">
+
+              <span class="collection-card__badge ${
+                isPublic
+                  ? "collection-card__badge--public"
+                  : "collection-card__badge--private"
+              }">
+
+                ${isPublic ? "● Public" : "🔒 Private"}
+
+              </span>
+
+              <span class="collection-card__category">
+                ${escapeHTML(category)}
+              </span>
+
+              <span class="collection-number">
+                ${String(index + 1).padStart(2, "0")} / LIST
+              </span>
+
+            </div>
+
+            <h3>${escapeHTML(title)}</h3>
+
+            <p class="collection-description">
+              ${escapeHTML(description)}
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="collection-card__footer">
+
+          <span class="collection-card__count">
+            ${items.length} ${items.length === 1 ? "Item" : "Items"}
+          </span>
+
+          <div class="collection-card__actions">
+
+            <button
+              type="button"
+              class="text-link collection-card__view"
+              data-action="view-list"
+              data-list-id="${escapeHTML(id)}">
+              View List ↗
+            </button>
+
+            <button
+              type="button"
+              class="text-link collection-card__view"
+              data-action="edit-list"
+              data-list-id="${escapeHTML(id)}">
+              Edit
+            </button>
+
+            <button
+              type="button"
+              class="text-link collection-card__view"
+              data-action="delete-list"
+              data-list-id="${escapeHTML(id)}">
+              Delete
+            </button>
+
+          </div>
+
+        </div>
+
+      </article>
+    `;
+  }).join("");
+
+  container.querySelectorAll("[data-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const listId = button.dataset.listId;
+
+      const selectedList = userLists.find(
+        (list) => String(list._id || list.id) === listId
+      );
+
+      if (!selectedList) return;
+
+      const action = button.dataset.action;
+
+      if (action === "view-list") {
+        displayListDetails(selectedList);
+      }
+
+      if (action === "edit-list") {
+        openEditListForm(selectedList);
+      }
+
+      if (action === "delete-list") {
+        deleteMyList(listId);
+      }
+    });
+  });
+}
+
+// ==========================================
+// Load My Lists from MongoDB
+// ==========================================
+
+async function loadMyLists() {
+  const token = getAuthToken();
+
+  if (!token) {
+    renderAuthRequired();
+    return;
+  }
+
+  renderListsLoading();
+
+  try {
+    const response = await fetch(MY_LISTS_ENDPOINT, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+
+    const payload = await parseResponse(response);
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error(
+        getErrorMessage(
+          payload,
+          `Could not load your lists (HTTP ${response.status}).`
+        )
+      );
+    }
+
+    if (payload.success === false) {
+      throw new Error(
+        getErrorMessage(payload, "Could not load your lists.")
+      );
+    }
+
+    userLists = normalizeListResponse(payload);
+
+    renderMyLists();
+  } catch (error) {
+    console.error("Failed to load profile lists:", error);
+
+    renderListsError(
+      error.message ||
+      "Unable to connect to the server. Make sure the backend is running."
+    );
+  }
+}
+
+// ==========================================
+// Display List Details
+// ==========================================
+
+function displayListDetails(list) {
+  const items = Array.isArray(list.items) ? list.items : [];
+
+  const itemCards = items.map((item) => {
+    const name = getListItemName(item);
+    const description = getListItemDescription(item);
+
+    const itemType =
+      item.itemType ||
+      item.type ||
+      item.category ||
+      "Saved item";
+
+    const url = getListItemUrl(item);
+
+    return `
       <article class="saved-item">
 
-        <span class="saved-item__category">
-          ${escapeHTML(category)}
+        <span class="saved-item__type">
+          ${escapeHTML(itemType)}
         </span>
 
-        <h3>${escapeHTML(itemTitle)}</h3>
+        <h3>${escapeHTML(name)}</h3>
 
         <p>${escapeHTML(description)}</p>
 
@@ -469,7 +1613,7 @@ function displayCollection(type) {
                 target="_blank"
                 rel="noopener noreferrer"
                 class="text-link saved-item__link">
-                ${isPapers ? "Read Paper" : "View Model"} ↗
+                Open item ↗
               </a>
             `
             : ""
@@ -477,26 +1621,56 @@ function displayCollection(type) {
 
       </article>
     `;
-  });
+  }).join("");
+
+  const visibility = String(
+    list.visibility || (list.isPublic ? "public" : "private")
+  ).toLowerCase();
 
   openModal(`
-    <p class="small-label">YOUR COLLECTION</p>
-
-    <h2 class="profile-modal__title">${title}</h2>
-
-    <p class="profile-modal__intro">
-      ${items.length} items in your collection.
+    <p class="small-label">
+      YOUR COLLECTION ·
+      ${visibility === "public" ? "PUBLIC" : "PRIVATE"}
     </p>
 
+    <h2 class="profile-modal__title">
+      ${escapeHTML(list.title || "Untitled list")}
+    </h2>
+
+    <p class="profile-modal__intro">
+      ${escapeHTML(list.description || "No description added.")}
+    </p>
+
+    <div class="collection-items-heading">
+
+      <h3>List Items</h3>
+
+      <span class="item-count">
+        ${items.length} ${items.length === 1 ? "Item" : "Items"}
+      </span>
+
+    </div>
+
     <div class="saved-items-list">
+
       ${
-        items.length > 0
-          ? itemsHTML
-          : `<p class="profile-empty">${emptyMessage}</p>`
+        items.length
+          ? itemCards
+          : `
+            <p class="profile-empty">
+              This list is empty.
+              Add papers or models to see them here.
+            </p>
+          `
       }
+
     </div>
   `);
 }
+
+// ==========================================
+// Mobile Menu
+// ==========================================
 
 function setupMobileMenu() {
   const header = document.getElementById("header");
@@ -511,12 +1685,16 @@ function setupMobileMenu() {
   menuButton.addEventListener("click", () => {
     const isOpen = navLinks.classList.toggle("active");
 
-    menuButton.setAttribute("aria-expanded", String(isOpen));
+    menuButton.setAttribute(
+      "aria-expanded",
+      String(isOpen)
+    );
   });
 
   navLinks.querySelectorAll("a").forEach((link) => {
     link.addEventListener("click", () => {
       navLinks.classList.remove("active");
+
       menuButton.setAttribute("aria-expanded", "false");
     });
   });
@@ -524,21 +1702,24 @@ function setupMobileMenu() {
   document.addEventListener("click", (event) => {
     if (!header.contains(event.target)) {
       navLinks.classList.remove("active");
+
       menuButton.setAttribute("aria-expanded", "false");
     }
   });
 }
 
+// ==========================================
+// Profile Buttons
+// ==========================================
+
 function setupProfileButtons() {
   const settingsButton = document.querySelector(
-    ".profile-actions .button-outline",
+    ".profile-actions .button-outline"
   );
 
-  const editButton = document.querySelector(".profile-actions .button-dark");
-
-  const modelsButton = document.querySelector(".models-card .text-link");
-
-  const papersButton = document.querySelector(".papers-card .text-link");
+  const editButton = document.querySelector(
+    ".profile-actions .button-dark"
+  );
 
   settingsButton?.addEventListener("click", (event) => {
     event.preventDefault();
@@ -549,49 +1730,71 @@ function setupProfileButtons() {
     event.preventDefault();
     editProfile();
   });
-
-  modelsButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    displayCollection("models");
-  });
-
-  papersButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    displayCollection("papers");
-  });
 }
 
-function listenToStorageChanges() {
-  window.addEventListener("storage", (event) => {
-    if (event.key === PAPERS_KEY || event.key === MODELS_KEY) {
-      updateCollectionCounts();
-    }
-
-    if (event.key === PROFILE_KEY) {
-      currentProfile = loadProfileData();
-      displayProfile();
-    }
-  });
-}
+// ==========================================
+// Initialize Profile Page
+// ==========================================
 
 async function initializeProfilePage() {
   await loadPageComponents();
 
-  currentProfile = loadProfileData();
-
-  displayProfile();
-
-  updateCollectionCounts();
-
   createModal();
 
   setupProfileButtons();
-
   setupMobileMenu();
+  setupAddListButton();
 
-  listenToStorageChanges();
+  // Check authentication before making API requests.
+  if (!getAuthToken()) {
+    renderAuthRequired();
 
-  console.log("Tech Hub Profile Page Initialized Successfully");
+    console.log("Profile requires authentication.");
+
+    return;
+  }
+
+  try {
+    // Load the authenticated user's profile first.
+    await loadProfileData();
+
+    displayProfile();
+
+    // Load Saved Items and Custom Lists independently.
+    await Promise.all([
+      loadMySavedItems(),
+      loadMyLists(),
+    ]);
+
+  } catch (error) {
+    console.error("Profile initialization error:", error);
+
+    if (error.authRequired) {
+      clearAuthTokens();
+      renderAuthRequired();
+      return;
+    }
+
+    const nameElement = document.getElementById("user-name");
+
+    if (nameElement) {
+      nameElement.textContent = "Unable to load profile";
+    }
+
+    renderListsError(
+      error.message ||
+      "Unable to load your profile. Please try again."
+    );
+  }
+
+  console.log("Tech Hub Profile Page Initialized.");
 }
 
-document.addEventListener("DOMContentLoaded", initializeProfilePage);
+// ==========================================
+// Start
+// ==========================================
+
+document.addEventListener(
+  "DOMContentLoaded",
+  initializeProfilePage
+);

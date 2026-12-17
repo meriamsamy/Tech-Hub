@@ -1,11 +1,10 @@
 module.exports = {
-
   lists: [
-
     {
       title: "AI Models Every Student Should Explore",
       description: "A collection of popular AI models including large language models and generative AI systems.",
       category: "Models",
+      visibility: "public",
       items: [
         {
           name: "DeepSeek R1",
@@ -25,11 +24,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Large Language Models Research Papers",
       description: "Important research papers that shaped modern LLMs.",
       category: "Papers",
+      visibility: "public",
       items: [
         {
           name: "Attention Is All You Need",
@@ -44,11 +43,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Open-Source Language Models",
       description: "Open-weight language models you can download, run and fine-tune yourself.",
       category: "Models",
+      visibility: "public",
       items: [
         {
           name: "Mistral 7B",
@@ -68,11 +67,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Deep Learning Essential Papers",
       description: "A list of influential deep learning research papers.",
       category: "Papers",
+      visibility: "public",
       items: [
         {
           name: "Adam: A Method for Stochastic Optimization",
@@ -87,11 +86,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Computer Vision Models",
       description: "Popular computer vision models used in AI applications.",
       category: "Models",
+      visibility: "public",
       items: [
         {
           name: "YOLOv8",
@@ -106,11 +105,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Natural Language Processing Papers",
       description: "Landmark papers for understanding how machines learn language.",
       category: "Papers",
+      visibility: "public",
       items: [
         {
           name: "Efficient Estimation of Word Representations (Word2Vec)",
@@ -130,11 +129,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Generative AI Tools Collection",
       description: "Modern generative AI tools and platforms.",
       category: "Models",
+      visibility: "public",
       items: [
         {
           name: "ChatGPT",
@@ -154,11 +153,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Image Generation Essentials",
       description: "The paper behind diffusion models and the model that made them popular.",
       category: "Mixed",
+      visibility: "public",
       items: [
         {
           name: "Denoising Diffusion Probabilistic Models",
@@ -173,11 +172,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "Reinforcement Learning Resources",
       description: "Papers and models for understanding reinforcement learning and intelligent agents.",
       category: "Mixed",
+      visibility: "public",
       items: [
         {
           name: "Playing Atari with Deep Reinforcement Learning (DQN)",
@@ -197,11 +196,11 @@ module.exports = {
       ]
     },
 
-
     {
       title: "AI Ethics and Responsible AI",
       description: "Research and resources about ethical artificial intelligence.",
       category: "Papers",
+      visibility: "public",
       items: [
         {
           name: "AI Risk Management Framework",
@@ -215,7 +214,5 @@ module.exports = {
         }
       ]
     }
-
   ]
-
 };

@@ -1,34 +1,57 @@
 const email_input = document.getElementById("user_email");
 const pass_input = document.getElementById("user_password");
 const form = document.getElementById("login_forum");
-const mismatch_error = document.getElementById("mismatch_error"); // if the user enters a wrong pass
+const mismatch_error = document.getElementById("mismatch_error");
 
-form.addEventListener("submit", async (event)=> {
+form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     const email = email_input.value.trim();
     const pass = pass_input.value;
 
-     mismatch_error.textContent = "";
+    mismatch_error.textContent = "";
+
     try {
-        const res = await fetch("/api/users/login", {
+        const res = await fetch("http://localhost:5000/api/users/login", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email, password: pass }),
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                email,
+                password: pass
+            }),
         });
+
         const data = await res.json();
+
         if (!res.ok) {
-            mismatch_error.textContent = data.error;
+            mismatch_error.textContent = data.error || data.message || "Invalid email or password.";
             return;
         }
- 
-        sessionStorage.setItem("user_email", data.email);
-        sessionStorage.setItem("username", data.username);
+
+        // Save authentication token
+        localStorage.setItem("token", data.token);
+
+        // Save user information
+        localStorage.setItem("user_email", data.user.email);
+        localStorage.setItem("username", data.user.username);
+
+        // Redirect to profile page
         window.location.href = "profile.html";
+
     } catch (err) {
-        mismatch_error.textContent = "Couldn't reach the server, try again";
+        console.error("Login error:", err);
+        mismatch_error.textContent = "Couldn't reach the server, try again.";
     }
 });
 
-email_input.addEventListener("input", () => mismatch_error.textContent = "")
-pass_input.addEventListener("input", () => mismatch_error.textContent = "")
+// Clear error when email changes
+email_input.addEventListener("input", () => {
+    mismatch_error.textContent = "";
+});
+
+// Clear error when password changes
+pass_input.addEventListener("input", () => {
+    mismatch_error.textContent = "";
+});

@@ -1,127 +1,260 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
 const User = require("../models/User");
 
 const router = express.Router();
 
 const public_fields = "username bio avatar role createdAt";
 
-const RESET_PAGE_URL = process.env.RESET_PAGE_URL || "http://localhost:3000/Tech-Hub-main/pages/resetpass.html";
- 
-// we only store the hash of the reset token, so a leaked database doesn't leak working links
-const hashToken = (token) => crypto.createHash("sha256").update(token).digest("hex");
+const RESET_PAGE_URL =
+  process.env.RESET_PAGE_URL ||
+  "http://localhost:3000/Tech-Hub-main/pages/resetpass.html";
 
-// get all users
+// Hash reset tokens before storing them
+const hashToken = (token) =>
+  crypto.createHash("sha256").update(token).digest("hex");
+
+// Generate JWT token for authenticated users
+const generateToken = (user) => {
+  if (!process.env.JWT_SECRET) {
+    throw new Error("JWT_SECRET is missing from environment variables");
+  }
+
+  return jwt.sign(
+    { userId: user._id.toString() },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+};
+
+// Format user data returned to the frontend
+const formatUser = (user) => ({
+  id: user._id,
+  username: user.username,
+  email: user.email,
+  role: user.role,
+  bio: user.bio,
+  avatar: user.avatar,
+});
+
+// Get all users
 router.get("/", async (req, res) => {
   try {
     const filter = {};
+
     if (typeof req.query.search === "string" && req.query.search) {
       const safe = req.query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.username = new RegExp(safe, "i");
     }
-    const users = await User.find(filter).select(public_fields).sort({ createdAt: -1 });
+
+    const users = await User.find(filter)
+      .select(public_fields)
+      .sort({ createdAt: -1 });
+
     res.json(users);
   } catch (err) {
-    console.error(err);
+    console.error("Get users error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// create user (signup)
+// Create user (Signup)
 router.post("/", async (req, res) => {
   try {
     const { username, email, password, bio } = req.body || {};
-    if (typeof username !== "string" || !username.trim() ||
-        typeof email !== "string" || !email.trim() ||
-        typeof password !== "string" || password.length < 8)
-      return res.status(400).json({ error: "Username, email and a password of 8+ characters are required" });
- 
-    if (await User.findOne({ email: email.trim().toLowerCase() }))
-      return res.status(409).json({ error: "An account with this email already exists" });
- 
+
+    // Validate input
+    if (
+      typeof username !== "string" ||
+      !username.trim() ||
+      typeof email !== "string" ||
+      !email.trim() ||
+      typeof password !== "string" ||
+      password.length < 8
+    ) {
+      return res.status(400).json({
+        error: "Username, email and a password of 8+ characters are required",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    // Check if email already exists
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(409).json({
+        error: "An account with this email already exists",
+      });
+    }
+
+    // Hash password
     const hashed = await bcrypt.hash(password, 10);
-    const user = await User.create({ username, email, password: hashed, bio });
-    res.status(201).json({ username: user.username, email: user.email });
+
+    // Create user
+    const user = await User.create({
+      username: username.trim(),
+      email: normalizedEmail,
+      password: hashed,
+      bio,
+    });
+
+    // Generate token immediately after signup
+    const token = generateToken(user);
+
+    // Return token and user data
+    res.status(201).json({
+      success: true,
+      message: "Account created successfully",
+      token,
+      user: formatUser(user),
+    });
   } catch (err) {
-    if (err.code === 11000)
-      return res.status(409).json({ error: "An account with this email already exists" });
-    if (err.name === "ValidationError")
+    if (err.code === 11000) {
+      return res.status(409).json({
+        error: "An account with this email already exists",
+      });
+    }
+
+    if (err.name === "ValidationError") {
       return res.status(400).json({ error: err.message });
-    console.error(err);
+    }
+
+    console.error("Signup error:", err);
+
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// login
+// Login
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body || {};
-    if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password)
-      return res.status(400).json({ error: "Email and password are required" });
- 
-    const user = await User.findOne({ email: email.trim().toLowerCase() });
-    if (!user)
-      return res.status(404).json({ error: "No account exists with this email" });
- 
-    if (!(await bcrypt.compare(password, user.password)))
-      return res.status(401).json({ error: "Incorrect password" });
- 
-    res.json({ username: user.username, email: user.email });
+
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      typeof password !== "string" ||
+      !password
+    ) {
+      return res.status(400).json({
+        error: "Email and password are required",
+      });
+    }
+
+    const user = await User.findOne({
+      email: email.trim().toLowerCase(),
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        error: "No account exists with this email",
+      });
+    }
+
+    const isPasswordCorrect = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    if (!isPasswordCorrect) {
+      return res.status(401).json({
+        error: "Incorrect password",
+      });
+    }
+
+    // Generate JWT token
+    const token = generateToken(user);
+
+    res.status(200).json({
+      success: true,
+      message: "Login successful",
+      token,
+      user: formatUser(user),
+    });
   } catch (err) {
-    console.error(err);
+    console.error("Login error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// forgot password: make a one-time token and send the reset link
+// Forgot password
 router.post("/forgotpass", async (req, res) => {
   try {
     const { email } = req.body || {};
-    if (typeof email !== "string" || !email.trim())
+
+    if (typeof email !== "string" || !email.trim()) {
       return res.status(400).json({ error: "Email is required" });
- 
+    }
+
     const token = crypto.randomBytes(32).toString("hex");
+
     const user = await User.findOneAndUpdate(
       { email: email.trim().toLowerCase() },
-      { resetToken: hashToken(token), resetTokenExpires: new Date(Date.now() + 15 * 60 * 1000) }
+      {
+        resetToken: hashToken(token),
+        resetTokenExpires: new Date(Date.now() + 15 * 60 * 1000),
+      }
     );
-    if (!user)
-      return res.status(404).json({ error: "No account exists with this email" });
- 
-    console.log(`\nPassword reset link for ${user.email} (valid 15 min):\n${RESET_PAGE_URL}?token=${token}\n`);
- 
+
+    if (!user) {
+      return res.status(404).json({
+        error: "No account exists with this email",
+      });
+    }
+
+    console.log(
+      `\nPassword reset link for ${user.email} (valid 15 min):\n${RESET_PAGE_URL}?token=${token}\n`
+    );
+
     res.json({ message: "Reset link created" });
   } catch (err) {
-    console.error(err);
+    console.error("Forgot password error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// reset password using the token from the link
+// Reset password
 router.post("/resetpass", async (req, res) => {
   try {
     const { token, password } = req.body || {};
-    if (typeof token !== "string" || !token)
-      return res.status(400).json({ error: "Reset link is invalid or has expired" });
-    if (typeof password !== "string" || password.length < 8)
-      return res.status(400).json({ error: "Password must be at least 8 characters" });
- 
+
+    if (typeof token !== "string" || !token) {
+      return res.status(400).json({
+        error: "Reset link is invalid or has expired",
+      });
+    }
+
+    if (typeof password !== "string" || password.length < 8) {
+      return res.status(400).json({
+        error: "Password must be at least 8 characters",
+      });
+    }
+
     const hashed = await bcrypt.hash(password, 10);
-    // find + update in one step, and delete the token so the link only works once
+
     const user = await User.findOneAndUpdate(
-      { resetToken: hashToken(token), resetTokenExpires: { $gt: new Date() } },
-      { $set: { password: hashed }, $unset: { resetToken: "", resetTokenExpires: "" } }
+      {
+        resetToken: hashToken(token),
+        resetTokenExpires: { $gt: new Date() },
+      },
+      {
+        $set: { password: hashed },
+        $unset: { resetToken: "", resetTokenExpires: "" },
+      }
     );
-    if (!user)
-      return res.status(400).json({ error: "Reset link is invalid or has expired" });
- 
+
+    if (!user) {
+      return res.status(400).json({
+        error: "Reset link is invalid or has expired",
+      });
+    }
+
     res.json({ message: "Password updated" });
   } catch (err) {
-    console.error(err);
+    console.error("Reset password error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
 module.exports = router;
-

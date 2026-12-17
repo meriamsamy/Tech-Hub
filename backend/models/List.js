@@ -5,49 +5,54 @@ const listSchema = new mongoose.Schema(
     title: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
 
     description: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
     },
 
     category: {
       type: String,
       required: true,
-      enum: ["Models", "Papers", "Mixed"]
+      enum: ["Models", "Papers", "Mixed"],
+    },
+
+    visibility: {
+      type: String,
+      enum: ["public", "private"],
+      default: "private",
     },
 
     items: [
       {
         name: {
           type: String,
-          required: true
+          required: true,
         },
 
         type: {
           type: String,
-          required: true
+          required: true,
         },
 
         link: {
           type: String,
-          required: true
-        }
-      }
+          required: true,
+        },
+      },
     ],
 
     owner: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "Account"
-    }
+      ref: "User",
+    },
   },
   {
-    timestamps: true
-  }
+    timestamps: true,
+  },
 );
-
 
 module.exports = mongoose.model("List", listSchema);
