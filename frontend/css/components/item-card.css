@@ -274,3 +274,109 @@
     white-space: nowrap;
     text-align: center;
 }
+/* ========================================
+   SHARED MODAL (same pattern as Model Details modal)
+======================================== */
+
+.model-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: none;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+}
+
+.model-modal.active {
+    display: flex;
+}
+
+.model-modal__overlay {
+    position: absolute;
+    inset: 0;
+
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+}
+
+.model-modal__content {
+    position: relative;
+    z-index: 1;
+
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    padding: 35px;
+
+    background: var(--background-color);
+    color: var(--primary-text);
+
+    border: 1px solid var(--light-surface);
+    border-radius: 16px;
+
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+
+    animation: modalAppear 0.25s ease;
+}
+
+.model-modal__close {
+    position: absolute;
+    top: 15px;
+    right: 18px;
+
+    width: 35px;
+    height: 35px;
+
+    border: none;
+    border-radius: 50%;
+
+    background: var(--light-surface);
+    color: var(--primary-text);
+
+    font-size: 25px;
+    cursor: pointer;
+}
+
+.model-modal__body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+
+    text-align: center;
+}
+
+.model-modal__title {
+    font-family: 'EB Garamond', serif;
+    font-size: 28px;
+}
+
+.model-modal__description {
+    color: var(--secondary-text);
+    line-height: 1.8;
+}
+
+.model-modal__company {
+    color: var(--secondary-text);
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+@keyframes modalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}

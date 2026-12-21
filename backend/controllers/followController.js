@@ -1,11 +1,32 @@
 const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const Follow = require("../models/Follow");
 const User = require("../models/User");
 
 const PUBLIC_USER_FIELDS = "username bio avatar role createdAt";
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 50;
 
 function isValidId(id) {
   return mongoose.isValidObjectId(id);
+}
+
+function getOptionalUserId(req) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
+  try {
+    const token = authHeader.split(" ")[1];
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    return decoded?.userId ? String(decoded.userId) : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function parsePagination(req) {
+  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const limit = Math.min(MAX_LIMIT, Math.max(1, parseInt(req.query.limit, 10) || DEFAULT_LIMIT));
+  return { page, limit, skip: (page - 1) * limit };
 }
 
 async function getTargetUser(id) {
@@ -106,26 +127,45 @@ exports.getFollowers = async (req, res) => {
     const { error, status, user } = await getTargetUser(targetId);
     if (error) return res.status(status).json({ success: false, message: error });
 
-    const follows = await Follow.find({ following: user._id })
-      .sort({ createdAt: -1 })
-      .populate("follower", PUBLIC_USER_FIELDS);
+    const { page, limit, skip } = parsePagination(req);
+    const currentUserId = getOptionalUserId(req);
 
-    const followers = follows
-      .map((f) => f.follower)
-      .filter(Boolean)
-      .map((u) => ({
-        id: u._id,
-        username: u.username,
-        bio: u.bio,
-        role: u.role,
-        avatar: u.avatar,
-        createdAt: u.createdAt,
-      }));
+    const [follows, total] = await Promise.all([
+      Follow.find({ following: user._id })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("follower", PUBLIC_USER_FIELDS),
+      Follow.countDocuments({ following: user._id }),
+    ]);
+
+    const users = follows.map((f) => f.follower).filter(Boolean);
+    const ids = users.map((u) => u._id);
+
+    let myFollowingSet = new Set();
+    if (currentUserId && ids.length) {
+      const mine = await Follow.find({ follower: currentUserId, following: { $in: ids } }).select("following");
+      myFollowingSet = new Set(mine.map((f) => String(f.following)));
+    }
+
+    const followers = users.map((u) => ({
+      id: u._id,
+      username: u.username,
+      bio: u.bio,
+      role: u.role,
+      avatar: u.avatar,
+      createdAt: u.createdAt,
+      isFollowing: currentUserId ? myFollowingSet.has(String(u._id)) : false,
+      isSelf: currentUserId ? String(u._id) === currentUserId : false,
+    }));
 
     return res.status(200).json({
       success: true,
       data: followers,
-      count: followers.length,
+      count: total,
+      page,
+      limit,
+      hasMore: skip + followers.length < total,
     });
   } catch (error) {
     console.error("Get followers error:", error);
@@ -139,26 +179,45 @@ exports.getFollowing = async (req, res) => {
     const { error, status, user } = await getTargetUser(targetId);
     if (error) return res.status(status).json({ success: false, message: error });
 
-    const follows = await Follow.find({ follower: user._id })
-      .sort({ createdAt: -1 })
-      .populate("following", PUBLIC_USER_FIELDS);
+    const { page, limit, skip } = parsePagination(req);
+    const currentUserId = getOptionalUserId(req);
 
-    const following = follows
-      .map((f) => f.following)
-      .filter(Boolean)
-      .map((u) => ({
-        id: u._id,
-        username: u.username,
-        bio: u.bio,
-        role: u.role,
-        avatar: u.avatar,
-        createdAt: u.createdAt,
-      }));
+    const [follows, total] = await Promise.all([
+      Follow.find({ follower: user._id })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit)
+        .populate("following", PUBLIC_USER_FIELDS),
+      Follow.countDocuments({ follower: user._id }),
+    ]);
+
+    const users = follows.map((f) => f.following).filter(Boolean);
+    const ids = users.map((u) => u._id);
+
+    let myFollowingSet = new Set();
+    if (currentUserId && ids.length) {
+      const mine = await Follow.find({ follower: currentUserId, following: { $in: ids } }).select("following");
+      myFollowingSet = new Set(mine.map((f) => String(f.following)));
+    }
+
+    const following = users.map((u) => ({
+      id: u._id,
+      username: u.username,
+      bio: u.bio,
+      role: u.role,
+      avatar: u.avatar,
+      createdAt: u.createdAt,
+      isFollowing: currentUserId ? myFollowingSet.has(String(u._id)) : false,
+      isSelf: currentUserId ? String(u._id) === currentUserId : false,
+    }));
 
     return res.status(200).json({
       success: true,
       data: following,
-      count: following.length,
+      count: total,
+      page,
+      limit,
+      hasMore: skip + following.length < total,
     });
   } catch (error) {
     console.error("Get following error:", error);

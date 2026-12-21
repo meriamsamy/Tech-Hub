@@ -322,16 +322,19 @@
 
     </main>
 
-
-    <!-- Follow list modal -->
-    <div id="follow-list-modal" class="profile-modal hidden" aria-hidden="true">
-      <div class="profile-modal-card follow-list-card" role="dialog" aria-modal="true" aria-labelledby="follow-list-title">
-        <div class="follow-list-header">
-          <h3 id="follow-list-title">Followers</h3>
-          <button type="button" class="follow-list-close" id="follow-list-close" aria-label="Close">&times;</button>
-        </div>
-        <div id="follow-list-body" class="follow-list-body">
-          <p class="profile-empty">Loading...</p>
+    <!-- Followers / Following modal (reuses Model Details modal pattern) -->
+    <div class="model-modal" id="follow-modal" aria-hidden="true">
+      <div class="model-modal__overlay" id="follow-modal-overlay"></div>
+      <div class="model-modal__content" role="dialog" aria-modal="true" aria-labelledby="follow-modal-title">
+        <button type="button" class="model-modal__close" id="follow-modal-close" aria-label="Close">&times;</button>
+        <div class="model-modal__body follow-modal__body">
+          <h2 class="model-modal__title" id="follow-modal-title">Followers</h2>
+          <p class="model-modal__description" id="follow-modal-subtitle"></p>
+          <p class="follow-modal__status" id="follow-modal-status">Loading...</p>
+          <div class="follow-modal__list" id="follow-modal-list"></div>
+          <div class="follow-modal__more-wrap">
+            <button type="button" class="item-card__button follow-modal__load-more" id="follow-modal-load-more" style="display:none;">Load more</button>
+          </div>
         </div>
       </div>
     </div>

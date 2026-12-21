@@ -683,7 +683,7 @@ html {
 
 .landing-page .community-band {
     padding-block: clamp(72px, 9vw, 112px);
-    background: var(--landing-surface-soft);
+    background: var(--landing-bg);
 }
 
 .landing-page .community-band__inner {

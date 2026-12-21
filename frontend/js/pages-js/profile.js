@@ -1,4 +1,4 @@
-const API_BASE_URL = "http://localhost:5000/api";
+﻿const API_BASE_URL = "http://localhost:5000/api";
 
 const PROFILE_ENDPOINT = `${API_BASE_URL}/profile`;
 const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;
@@ -319,56 +319,51 @@ async function loadPageComponents() {
 }
 
 // ==========================================
-// Follow System
+// Follow System (modal, reuses Model Details modal pattern)
 // ==========================================
 
+let followModalType = 'followers'; // 'followers' | 'following'
+let followModalPage = 1;
+let followModalHasMore = false;
+let followModalLoading = false;
+let followModalTotal = 0;
+
 function updateFollowStatsUI() {
-  const followersEl = document.getElementById("followers-count");
-  const followingEl = document.getElementById("following-count");
+  const followersEl = document.getElementById('followers-count');
+  const followingEl = document.getElementById('following-count');
   if (followersEl) followersEl.textContent = String(currentProfile?.followersCount ?? 0);
   if (followingEl) followingEl.textContent = String(currentProfile?.followingCount ?? 0);
 }
 
 function updateFollowButtonUI() {
-  const btn = document.getElementById("follow-profile-btn");
+  const btn = document.getElementById('follow-profile-btn');
   if (!btn) return;
-
   const shouldShow = !isOwnProfile && Boolean(currentProfile?.id || currentProfile?._id);
-  btn.style.display = shouldShow ? "" : "none";
-  btn.textContent = isFollowingProfile ? "Following" : "Follow";
-  btn.classList.toggle("is-following", isFollowingProfile);
-  btn.setAttribute("aria-pressed", String(isFollowingProfile));
-
-  // If not logged in, keep button visible on other profiles but it will redirect.
-  if (!getAuthToken() && shouldShow) {
-    btn.title = "Log in to follow users";
-  } else {
-    btn.title = "";
-  }
+  btn.style.display = shouldShow ? '' : 'none';
+  btn.textContent = isFollowingProfile ? 'Following' : 'Follow';
+  btn.classList.toggle('is-following', isFollowingProfile);
+  btn.setAttribute('aria-pressed', String(isFollowingProfile));
+  btn.title = (!getAuthToken() && shouldShow) ? 'Log in to follow users' : '';
 }
 
 async function loadFollowStatusForProfile() {
   isFollowingProfile = false;
   if (!currentProfile) return;
-
   const userId = currentProfile.id || currentProfile._id;
   if (!userId) return;
 
-  // Always refresh counts from public profile payload if present; also get status when logged in.
   if (getAuthToken()) {
     try {
-      const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/follow-status`, {
-        headers: getAuthHeaders(),
-      });
+      const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/follow-status`, { headers: getAuthHeaders() });
       const payload = await parseResponse(res);
       if (res.ok && payload.success !== false) {
         const data = payload.data || {};
         isFollowingProfile = Boolean(data.isFollowing);
-        if (typeof data.followersCount === "number") currentProfile.followersCount = data.followersCount;
-        if (typeof data.followingCount === "number") currentProfile.followingCount = data.followingCount;
+        if (typeof data.followersCount === 'number') currentProfile.followersCount = data.followersCount;
+        if (typeof data.followingCount === 'number') currentProfile.followingCount = data.followingCount;
       }
     } catch (err) {
-      console.warn("Follow status load failed:", err);
+      console.warn('Follow status load failed:', err);
     }
   }
 
@@ -380,36 +375,28 @@ async function toggleProfileFollow() {
   if (!currentProfile) return;
   const userId = currentProfile.id || currentProfile._id;
   if (!userId) return;
-
-  if (!getAuthToken()) {
-    window.location.href = "login.html";
-    return;
-  }
+  if (!getAuthToken()) { window.location.href = 'login.html'; return; }
   if (isOwnProfile) return;
 
-  const btn = document.getElementById("follow-profile-btn");
+  const btn = document.getElementById('follow-profile-btn');
   if (btn) btn.disabled = true;
-
   const wasFollowing = isFollowingProfile;
   try {
     const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/follow`, {
-      method: wasFollowing ? "DELETE" : "POST",
+      method: wasFollowing ? 'DELETE' : 'POST',
       headers: getAuthHeaders(),
     });
     const payload = await parseResponse(res);
     if (res.status === 401) { handleUnauthorized(); return; }
-    if (!res.ok || payload.success === false) {
-      throw new Error(getErrorMessage(payload, "Failed to update follow"));
-    }
-
+    if (!res.ok || payload.success === false) throw new Error(getErrorMessage(payload, 'Failed to update follow'));
     const data = payload.data || {};
     isFollowingProfile = Boolean(data.isFollowing);
-    if (typeof data.followersCount === "number") currentProfile.followersCount = data.followersCount;
+    if (typeof data.followersCount === 'number') currentProfile.followersCount = data.followersCount;
     updateFollowStatsUI();
     updateFollowButtonUI();
   } catch (err) {
-    console.error("Toggle follow error:", err);
-    alert(err.message || "Could not update follow. Please try again.");
+    console.error('Toggle follow error:', err);
+    alert(err.message || 'Could not update follow. Please try again.');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -419,92 +406,248 @@ function getDisplayedProfileUserId() {
   return currentProfile?.id || currentProfile?._id || null;
 }
 
-async function openFollowList(type) {
+/* ---- Follow modal (same open/close pattern as Models modal) ---- */
+function getFollowModalEls() {
+  return {
+    modal: document.getElementById('follow-modal'),
+    overlay: document.getElementById('follow-modal-overlay'),
+    closeBtn: document.getElementById('follow-modal-close'),
+    title: document.getElementById('follow-modal-title'),
+    subtitle: document.getElementById('follow-modal-subtitle'),
+    status: document.getElementById('follow-modal-status'),
+    list: document.getElementById('follow-modal-list'),
+    loadMore: document.getElementById('follow-modal-load-more'),
+  };
+}
+
+function openFollowModal(type) {
+  const { modal, title, subtitle, status, list, loadMore } = getFollowModalEls();
+  if (!modal) return;
   const userId = getDisplayedProfileUserId();
   if (!userId) return;
 
-  const modal = document.getElementById("follow-list-modal");
-  const title = document.getElementById("follow-list-title");
-  const body = document.getElementById("follow-list-body");
-  if (!modal || !title || !body) return;
+  followModalType = type;
+  followModalPage = 1;
+  followModalHasMore = false;
+  followModalTotal = 0;
 
-  const isFollowers = type === "followers";
-  title.textContent = isFollowers ? "Followers" : "Following";
-  body.innerHTML = '<p class="profile-empty">Loading...</p>';
-  modal.classList.remove("hidden");
-  modal.setAttribute("aria-hidden", "false");
+  const name = currentProfile?.username || 'this user';
+  const isFollowers = type === 'followers';
+  if (title) title.textContent = isFollowers ? 'Followers' : 'Following';
+  if (subtitle) subtitle.textContent = isFollowers ? `People who follow ${name}.` : `People ${name} follows.`;
+  if (status) status.textContent = 'Loading...';
+  if (list) list.innerHTML = '';
+  if (loadMore) { loadMore.style.display = 'none'; loadMore.disabled = false; loadMore.textContent = 'Load more'; }
+
+  modal.classList.add('active');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+
+  loadFollowModalPage(1, false);
+}
+
+function closeFollowModal() {
+  const { modal } = getFollowModalEls();
+  if (!modal) return;
+  modal.classList.remove('active');
+  modal.setAttribute('aria-hidden', 'true');
+  if (!document.querySelector('.model-modal.active')) {
+    document.body.classList.remove('modal-open');
+  }
+}
+
+function setFollowModalStatus(message) {
+  const { status } = getFollowModalEls();
+  if (status) status.textContent = message;
+}
+
+async function toggleFollowFromModal(user, button) {
+  if (!getAuthToken()) { window.location.href = 'login.html'; return; }
+  const userId = user.id || user._id;
+  if (!userId) return;
+  button.disabled = true;
+  const wasFollowing = Boolean(user.isFollowing);
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/follow`, {
+      method: wasFollowing ? 'DELETE' : 'POST',
+      headers: getAuthHeaders(),
+    });
+    const payload = await parseResponse(res);
+    if (res.status === 401) { handleUnauthorized(); return; }
+    if (!res.ok || payload.success === false) throw new Error(getErrorMessage(payload, 'Could not update follow.'));
+    user.isFollowing = Boolean(payload.data?.isFollowing);
+    button.textContent = user.isFollowing ? 'Following' : 'Follow';
+    button.classList.toggle('is-following', user.isFollowing);
+    button.setAttribute('aria-pressed', String(user.isFollowing));
+
+    const displayedId = getDisplayedProfileUserId();
+    const meId = getCurrentUserIdFromToken();
+    if (isOwnProfile && displayedId && meId && String(displayedId) === String(meId) && followModalType === 'following') {
+      const delta = user.isFollowing ? 1 : -1;
+      if (typeof currentProfile.followingCount === 'number') {
+        currentProfile.followingCount = Math.max(0, currentProfile.followingCount + delta);
+        updateFollowStatsUI();
+      }
+    }
+  } catch (err) {
+    console.error('Follow toggle (modal) error:', err);
+    alert(err.message || 'Could not update follow. Please try again.');
+    button.textContent = wasFollowing ? 'Following' : 'Follow';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function getCurrentUserIdFromToken() {
+  const token = getAuthToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return payload.userId ? String(payload.userId) : null;
+  } catch (_) { return null; }
+}
+
+function createFollowModalUserRow(user) {
+  const row = document.createElement('div');
+  row.className = 'follow-user-row';
+
+  const link = document.createElement('a');
+  link.className = 'follow-user-row__link';
+  link.href = `profile.html?id=${encodeURIComponent(user.id || user._id)}`;
+
+  const avatar = document.createElement('img');
+  avatar.className = 'follow-user-row__avatar';
+  avatar.src = getAvatarURL(user.avatar);
+  avatar.alt = `${user.username || 'User'}'s avatar`;
+  avatar.onerror = function () { this.onerror = null; this.src = DEFAULT_AVATAR; };
+
+  const meta = document.createElement('div');
+  meta.className = 'follow-user-row__meta';
+
+  const name = document.createElement('p');
+  name.className = 'follow-user-row__name';
+  name.textContent = user.username || 'User';
+
+  const username = document.createElement('p');
+  username.className = 'follow-user-row__username';
+  username.textContent = '@' + (user.username || 'user').toLowerCase().replace(/\s+/g, '');
+
+  meta.append(name, username);
+
+  if (user.bio) {
+    const bio = document.createElement('p');
+    bio.className = 'follow-user-row__bio';
+    bio.textContent = user.bio;
+    meta.appendChild(bio);
+  }
+
+  link.append(avatar, meta);
+  row.appendChild(link);
+
+  const action = document.createElement('div');
+  action.className = 'follow-user-row__action';
+  const currentUserId = getCurrentUserIdFromToken();
+  const userId = String(user.id || user._id || '');
+  const isSelf = Boolean(user.isSelf) || (currentUserId && currentUserId === userId);
+
+  if (isSelf) {
+    const tag = document.createElement('span');
+    tag.className = 'follow-you-tag';
+    tag.textContent = 'You';
+    action.appendChild(tag);
+  } else {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'follow-btn' + (user.isFollowing ? ' is-following' : '');
+    btn.textContent = user.isFollowing ? 'Following' : 'Follow';
+    btn.setAttribute('aria-pressed', String(Boolean(user.isFollowing)));
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleFollowFromModal(user, btn);
+    });
+    action.appendChild(btn);
+  }
+
+  row.appendChild(action);
+  return row;
+}
+
+async function loadFollowModalPage(pageNum, append) {
+  const userId = getDisplayedProfileUserId();
+  const { list, loadMore } = getFollowModalEls();
+  if (!userId || followModalLoading) return;
+  followModalLoading = true;
+  if (loadMore) { loadMore.disabled = true; loadMore.textContent = 'Loading...'; }
+  if (!append) {
+    setFollowModalStatus('Loading...');
+    if (list) list.innerHTML = '';
+  }
 
   try {
-    const endpoint = isFollowers ? "followers" : "following";
-    const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/${endpoint}`);
+    const endpoint = followModalType === 'followers' ? 'followers' : 'following';
+    const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/${endpoint}?page=${pageNum}&limit=20`, {
+      headers: getAuthHeaders(),
+    });
     const payload = await parseResponse(res);
-    if (!res.ok || payload.success === false) {
-      throw new Error(getErrorMessage(payload, "Failed to load list"));
-    }
+    if (!res.ok || payload.success === false) throw new Error(getErrorMessage(payload, 'Failed to load list.'));
 
-    const users = payload.data || [];
-    if (!users.length) {
-      body.innerHTML = `<p class="profile-empty">${isFollowers ? "No followers yet." : "Not following anyone yet."}</p>`;
+    const users = Array.isArray(payload.data) ? payload.data : [];
+    followModalTotal = typeof payload.count === 'number' ? payload.count : users.length;
+    followModalHasMore = Boolean(payload.hasMore);
+    followModalPage = pageNum;
+
+    if (!append && users.length === 0) {
+      setFollowModalStatus(followModalType === 'followers' ? 'No followers yet.' : 'Not following anyone yet.');
+      if (loadMore) loadMore.style.display = 'none';
       return;
     }
 
-    body.innerHTML = "";
-    users.forEach((u) => {
-      const a = document.createElement("a");
-      a.className = "follow-list-item";
-      a.href = `profile.html?id=${encodeURIComponent(u.id || u._id)}`;
-
-      const img = document.createElement("img");
-      img.className = "follow-list-avatar";
-      img.src = getAvatarURL(u.avatar);
-      img.alt = `${u.username || "User"} avatar`;
-      img.onerror = function () { this.onerror = null; this.src = DEFAULT_AVATAR; };
-
-      const meta = document.createElement("div");
-      meta.className = "follow-list-meta";
-
-      const name = document.createElement("span");
-      name.className = "follow-list-name";
-      name.textContent = u.username || "User";
-
-      const bio = document.createElement("span");
-      bio.className = "follow-list-bio";
-      bio.textContent = u.bio || (u.role || "Tech Hub Member");
-
-      meta.append(name, bio);
-      a.append(img, meta);
-      body.appendChild(a);
-    });
+    const label = followModalType === 'followers' ? 'Followers' : 'Following';
+    setFollowModalStatus(`${label} (${followModalTotal})`);
+    users.forEach(u => list.appendChild(createFollowModalUserRow(u)));
+    if (loadMore) {
+      loadMore.style.display = followModalHasMore ? 'inline-flex' : 'none';
+      loadMore.disabled = false;
+      loadMore.textContent = 'Load more';
+    }
   } catch (err) {
-    console.error("Follow list load error:", err);
-    body.innerHTML = '<p class="profile-empty">Could not load this list. Please try again.</p>';
+    console.error('Follow modal load error:', err);
+    if (!append) {
+      setFollowModalStatus(err.message || 'Could not load this list. Please try again.');
+      if (list) list.innerHTML = '';
+    } else {
+      alert(err.message || 'Could not load more users.');
+    }
+    if (loadMore) { loadMore.style.display = 'none'; loadMore.disabled = false; loadMore.textContent = 'Load more'; }
+  } finally {
+    followModalLoading = false;
+    if (loadMore && followModalHasMore) { loadMore.disabled = false; loadMore.textContent = 'Load more'; }
   }
-}
-
-function closeFollowListModal() {
-  const modal = document.getElementById("follow-list-modal");
-  if (!modal) return;
-  modal.classList.add("hidden");
-  modal.setAttribute("aria-hidden", "true");
 }
 
 function setupFollowUI() {
-  const followersBtn = document.getElementById("followers-btn");
-  const followingBtn = document.getElementById("following-btn");
-  const followProfileBtn = document.getElementById("follow-profile-btn");
-  const closeBtn = document.getElementById("follow-list-close");
-  const modal = document.getElementById("follow-list-modal");
+  const followProfileBtn = document.getElementById('follow-profile-btn');
+  if (followProfileBtn) followProfileBtn.addEventListener('click', toggleProfileFollow);
 
-  if (followersBtn) followersBtn.addEventListener("click", () => openFollowList("followers"));
-  if (followingBtn) followingBtn.addEventListener("click", () => openFollowList("following"));
-  if (followProfileBtn) followProfileBtn.addEventListener("click", toggleProfileFollow);
-  if (closeBtn) closeBtn.addEventListener("click", closeFollowListModal);
-  if (modal) {
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeFollowListModal();
-    });
-  }
+  const followersBtn = document.getElementById('followers-btn');
+  const followingBtn = document.getElementById('following-btn');
+  if (followersBtn) followersBtn.addEventListener('click', () => openFollowModal('followers'));
+  if (followingBtn) followingBtn.addEventListener('click', () => openFollowModal('following'));
+
+  const { overlay, closeBtn, loadMore } = getFollowModalEls();
+  if (closeBtn) closeBtn.addEventListener('click', closeFollowModal);
+  if (overlay) overlay.addEventListener('click', closeFollowModal);
+  if (loadMore) loadMore.addEventListener('click', () => loadFollowModalPage(followModalPage + 1, true));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const { modal } = getFollowModalEls();
+      if (modal && modal.classList.contains('active')) closeFollowModal();
+    }
+  });
 }
+
 
 // ==========================================
 // Display Profile
@@ -1049,7 +1192,7 @@ function renderSavedItemsError(message) {
         class="text-link collection-card__view"
         id="retry-saved-items"
       >
-        Try again ↻
+        Try again â†»
       </button>
 
     </div>
@@ -1241,7 +1384,7 @@ function renderSavedListCard(item, index) {
               ? `<a
                   href="${escapeHTML(url)}"
                   class="text-link collection-card__view"
-                >View List ↗</a>`
+                >View List â†—</a>`
               : `<span class="collection-card__view">No link available</span>`
           }
 
@@ -1444,7 +1587,7 @@ function renderSavedItems() {
                     rel="noopener noreferrer"
                     class="text-link collection-card__view"
                   >
-                    Open Item ↗
+                    Open Item â†—
                   </a>`
                 : `<span class="collection-card__view">
                     No link available
@@ -1501,7 +1644,7 @@ function renderListsError(message) {
         class="text-link collection-card__view"
         id="retry-load-lists"
       >
-        Try again ↻
+        Try again â†»
       </button>
 
     </div>
@@ -2133,7 +2276,7 @@ function renderMyLists() {
                   : "collection-card__badge--private"
               }">
 
-                ${isPublic ? "● Public" : "🔒 Private"}
+                ${isPublic ? "â— Public" : "ðŸ”’ Private"}
 
               </span>
 
@@ -2171,7 +2314,7 @@ function renderMyLists() {
               data-action="view-list"
               data-list-id="${escapeHTML(id)}"
             >
-              View List ↗
+              View List â†—
             </button>
 
             <button
@@ -2316,7 +2459,7 @@ function displayListDetails(list) {
                 rel="noopener noreferrer"
                 class="text-link saved-item__link"
               >
-                Open item ↗
+                Open item â†—
               </a>`
             : ""
         }
@@ -2331,7 +2474,7 @@ function displayListDetails(list) {
 
   openModal(`
     <p class="small-label">
-      YOUR COLLECTION ·
+      YOUR COLLECTION Â·
       ${visibility === "public" ? "PUBLIC" : "PRIVATE"}
     </p>
 
