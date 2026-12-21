@@ -15,6 +15,7 @@ let savedItems = [];
 let savedItemsFilter = "All";
 let currentProfile = null;
 let userLists = [];
+let isFollowingProfile = false;
 
 // ==========================================
 // Authentication
@@ -318,6 +319,194 @@ async function loadPageComponents() {
 }
 
 // ==========================================
+// Follow System
+// ==========================================
+
+function updateFollowStatsUI() {
+  const followersEl = document.getElementById("followers-count");
+  const followingEl = document.getElementById("following-count");
+  if (followersEl) followersEl.textContent = String(currentProfile?.followersCount ?? 0);
+  if (followingEl) followingEl.textContent = String(currentProfile?.followingCount ?? 0);
+}
+
+function updateFollowButtonUI() {
+  const btn = document.getElementById("follow-profile-btn");
+  if (!btn) return;
+
+  const shouldShow = !isOwnProfile && Boolean(currentProfile?.id || currentProfile?._id);
+  btn.style.display = shouldShow ? "" : "none";
+  btn.textContent = isFollowingProfile ? "Following" : "Follow";
+  btn.classList.toggle("is-following", isFollowingProfile);
+  btn.setAttribute("aria-pressed", String(isFollowingProfile));
+
+  // If not logged in, keep button visible on other profiles but it will redirect.
+  if (!getAuthToken() && shouldShow) {
+    btn.title = "Log in to follow users";
+  } else {
+    btn.title = "";
+  }
+}
+
+async function loadFollowStatusForProfile() {
+  isFollowingProfile = false;
+  if (!currentProfile) return;
+
+  const userId = currentProfile.id || currentProfile._id;
+  if (!userId) return;
+
+  // Always refresh counts from public profile payload if present; also get status when logged in.
+  if (getAuthToken()) {
+    try {
+      const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/follow-status`, {
+        headers: getAuthHeaders(),
+      });
+      const payload = await parseResponse(res);
+      if (res.ok && payload.success !== false) {
+        const data = payload.data || {};
+        isFollowingProfile = Boolean(data.isFollowing);
+        if (typeof data.followersCount === "number") currentProfile.followersCount = data.followersCount;
+        if (typeof data.followingCount === "number") currentProfile.followingCount = data.followingCount;
+      }
+    } catch (err) {
+      console.warn("Follow status load failed:", err);
+    }
+  }
+
+  updateFollowStatsUI();
+  updateFollowButtonUI();
+}
+
+async function toggleProfileFollow() {
+  if (!currentProfile) return;
+  const userId = currentProfile.id || currentProfile._id;
+  if (!userId) return;
+
+  if (!getAuthToken()) {
+    window.location.href = "login.html";
+    return;
+  }
+  if (isOwnProfile) return;
+
+  const btn = document.getElementById("follow-profile-btn");
+  if (btn) btn.disabled = true;
+
+  const wasFollowing = isFollowingProfile;
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/follow`, {
+      method: wasFollowing ? "DELETE" : "POST",
+      headers: getAuthHeaders(),
+    });
+    const payload = await parseResponse(res);
+    if (res.status === 401) { handleUnauthorized(); return; }
+    if (!res.ok || payload.success === false) {
+      throw new Error(getErrorMessage(payload, "Failed to update follow"));
+    }
+
+    const data = payload.data || {};
+    isFollowingProfile = Boolean(data.isFollowing);
+    if (typeof data.followersCount === "number") currentProfile.followersCount = data.followersCount;
+    updateFollowStatsUI();
+    updateFollowButtonUI();
+  } catch (err) {
+    console.error("Toggle follow error:", err);
+    alert(err.message || "Could not update follow. Please try again.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function getDisplayedProfileUserId() {
+  return currentProfile?.id || currentProfile?._id || null;
+}
+
+async function openFollowList(type) {
+  const userId = getDisplayedProfileUserId();
+  if (!userId) return;
+
+  const modal = document.getElementById("follow-list-modal");
+  const title = document.getElementById("follow-list-title");
+  const body = document.getElementById("follow-list-body");
+  if (!modal || !title || !body) return;
+
+  const isFollowers = type === "followers";
+  title.textContent = isFollowers ? "Followers" : "Following";
+  body.innerHTML = '<p class="profile-empty">Loading...</p>';
+  modal.classList.remove("hidden");
+  modal.setAttribute("aria-hidden", "false");
+
+  try {
+    const endpoint = isFollowers ? "followers" : "following";
+    const res = await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/${endpoint}`);
+    const payload = await parseResponse(res);
+    if (!res.ok || payload.success === false) {
+      throw new Error(getErrorMessage(payload, "Failed to load list"));
+    }
+
+    const users = payload.data || [];
+    if (!users.length) {
+      body.innerHTML = `<p class="profile-empty">${isFollowers ? "No followers yet." : "Not following anyone yet."}</p>`;
+      return;
+    }
+
+    body.innerHTML = "";
+    users.forEach((u) => {
+      const a = document.createElement("a");
+      a.className = "follow-list-item";
+      a.href = `profile.html?id=${encodeURIComponent(u.id || u._id)}`;
+
+      const img = document.createElement("img");
+      img.className = "follow-list-avatar";
+      img.src = getAvatarURL(u.avatar);
+      img.alt = `${u.username || "User"} avatar`;
+      img.onerror = function () { this.onerror = null; this.src = DEFAULT_AVATAR; };
+
+      const meta = document.createElement("div");
+      meta.className = "follow-list-meta";
+
+      const name = document.createElement("span");
+      name.className = "follow-list-name";
+      name.textContent = u.username || "User";
+
+      const bio = document.createElement("span");
+      bio.className = "follow-list-bio";
+      bio.textContent = u.bio || (u.role || "Tech Hub Member");
+
+      meta.append(name, bio);
+      a.append(img, meta);
+      body.appendChild(a);
+    });
+  } catch (err) {
+    console.error("Follow list load error:", err);
+    body.innerHTML = '<p class="profile-empty">Could not load this list. Please try again.</p>';
+  }
+}
+
+function closeFollowListModal() {
+  const modal = document.getElementById("follow-list-modal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.setAttribute("aria-hidden", "true");
+}
+
+function setupFollowUI() {
+  const followersBtn = document.getElementById("followers-btn");
+  const followingBtn = document.getElementById("following-btn");
+  const followProfileBtn = document.getElementById("follow-profile-btn");
+  const closeBtn = document.getElementById("follow-list-close");
+  const modal = document.getElementById("follow-list-modal");
+
+  if (followersBtn) followersBtn.addEventListener("click", () => openFollowList("followers"));
+  if (followingBtn) followingBtn.addEventListener("click", () => openFollowList("following"));
+  if (followProfileBtn) followProfileBtn.addEventListener("click", toggleProfileFollow);
+  if (closeBtn) closeBtn.addEventListener("click", closeFollowListModal);
+  if (modal) {
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeFollowListModal();
+    });
+  }
+}
+
+// ==========================================
 // Display Profile
 // ==========================================
 
@@ -345,12 +534,24 @@ function displayProfile() {
   // Always display an image, even if the backend has no avatar.
   setProfileAvatar(currentProfile.avatar);
 
+  // Own profile: show settings/edit, hide follow. Other profile: show follow only.
+  const settingsBtn = document.getElementById("settings-button");
+  const editBtn = document.getElementById("edit-profile-button");
+  const followBtn = document.getElementById("follow-profile-btn");
   const actions = document.querySelector(".profile-actions");
 
+  if (settingsBtn) settingsBtn.style.display = isOwnProfile ? "" : "none";
+  if (editBtn) editBtn.style.display = isOwnProfile ? "" : "none";
+  if (followBtn) followBtn.style.display = isOwnProfile ? "none" : "";
+
   if (actions) {
-    actions.style.display = isOwnProfile ? "" : "none";
-  toggleProfilePictureUpload();
+    // Show actions bar if owner (settings/edit) or viewer (follow button).
+    actions.style.display = "";
   }
+
+  toggleProfilePictureUpload();
+  updateFollowStatsUI();
+  updateFollowButtonUI();
 }
 
 // ==========================================
@@ -2311,6 +2512,8 @@ async function initializeProfilePage() {
       isOwnProfile = await checkProfileOwnership();
 
       displayProfile();
+      setupFollowUI();
+      await loadFollowStatusForProfile();
 
       if (isOwnProfile) {
         setupProfilePictureUpload();
@@ -2339,10 +2542,6 @@ async function initializeProfilePage() {
 
         if (listsSection) {
           listsSection.style.display = "none";
-        }
-
-        if (actions) {
-          actions.style.display = "none";
         }
       }
 
@@ -2386,6 +2585,7 @@ async function initializeProfilePage() {
     isOwnProfile = true;
 
     displayProfile();
+    setupFollowUI();
 
     setupProfilePictureUpload();
 

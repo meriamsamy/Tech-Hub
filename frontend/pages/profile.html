@@ -79,6 +79,17 @@
 
               <p class="user-meta">Tech Hub Member</p>
 
+              <div class="profile-follow-stats" aria-label="Follow stats">
+                <button type="button" class="follow-stat-btn" id="followers-btn">
+                  <span class="follow-stat-count" id="followers-count">0</span>
+                  <span class="follow-stat-label">Followers</span>
+                </button>
+                <button type="button" class="follow-stat-btn" id="following-btn">
+                  <span class="follow-stat-count" id="following-count">0</span>
+                  <span class="follow-stat-label">Following</span>
+                </button>
+              </div>
+
             </div>
 
           </div>
@@ -105,6 +116,14 @@
               Edit Profile
 
             </a>
+
+            <button
+              type="button"
+              class="button button-dark"
+              id="follow-profile-btn"
+              style="display:none;">
+              Follow
+            </button>
 
           </div>
 
@@ -304,6 +323,18 @@
     </main>
 
 
+    <!-- Follow list modal -->
+    <div id="follow-list-modal" class="profile-modal hidden" aria-hidden="true">
+      <div class="profile-modal-card follow-list-card" role="dialog" aria-modal="true" aria-labelledby="follow-list-title">
+        <div class="follow-list-header">
+          <h3 id="follow-list-title">Followers</h3>
+          <button type="button" class="follow-list-close" id="follow-list-close" aria-label="Close">&times;</button>
+        </div>
+        <div id="follow-list-body" class="follow-list-body">
+          <p class="profile-empty">Loading...</p>
+        </div>
+      </div>
+    </div>
 
     <!-- ============================== -->
     <!-- Footer -->

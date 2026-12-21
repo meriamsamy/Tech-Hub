@@ -3,6 +3,9 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const Follow = require("../models/Follow");
+const authMiddleware = require("../middleware/authMiddleware");
+const followController = require("../controllers/followController");
 
 const router = express.Router();
 
@@ -57,7 +60,53 @@ router.get("/", async (req, res) => {
       .select(public_fields)
       .sort({ createdAt: -1 });
 
-    res.json(users);
+    // Optionally enrich with follow status/counts for the signed-in viewer.
+    let currentUserId = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      try {
+        const token = authHeader.split(" ")[1];
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        currentUserId = String(decoded.userId);
+      } catch (_) {
+        // Ignore invalid token; respond as guest.
+      }
+    }
+
+    const userIds = users.map((u) => u._id);
+
+    const [followerCounts, followingCounts, myFollows] = await Promise.all([
+      Follow.aggregate([
+        { $match: { following: { $in: userIds } } },
+        { $group: { _id: "$following", count: { $sum: 1 } } },
+      ]),
+      Follow.aggregate([
+        { $match: { follower: { $in: userIds } } },
+        { $group: { _id: "$follower", count: { $sum: 1 } } },
+      ]),
+      currentUserId
+        ? Follow.find({ follower: currentUserId, following: { $in: userIds } }).select("following")
+        : Promise.resolve([]),
+    ]);
+
+    const followersMap = new Map(followerCounts.map((x) => [String(x._id), x.count]));
+    const followingMap = new Map(followingCounts.map((x) => [String(x._id), x.count]));
+    const myFollowingSet = new Set(myFollows.map((f) => String(f.following)));
+
+    const data = users.map((u) => ({
+      _id: u._id,
+      username: u.username,
+      bio: u.bio,
+      avatar: u.avatar,
+      role: u.role,
+      createdAt: u.createdAt,
+      followersCount: followersMap.get(String(u._id)) || 0,
+      followingCount: followingMap.get(String(u._id)) || 0,
+      isFollowing: currentUserId ? myFollowingSet.has(String(u._id)) : false,
+      isSelf: currentUserId ? String(u._id) === currentUserId : false,
+    }));
+
+    res.json(data);
   } catch (err) {
     console.error("Get users error:", err);
     res.status(500).json({ error: "Server error" });
@@ -260,5 +309,12 @@ router.post("/resetpass", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
+// Follow system
+router.post("/:id/follow", authMiddleware, followController.followUser);
+router.delete("/:id/follow", authMiddleware, followController.unfollowUser);
+router.get("/:id/followers", followController.getFollowers);
+router.get("/:id/following", followController.getFollowing);
+router.get("/:id/follow-status", authMiddleware, followController.getFollowStatus);
+
 router.get("/:id", getUserProfileById);
 module.exports = router;

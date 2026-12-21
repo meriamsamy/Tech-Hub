@@ -12,6 +12,29 @@ const API_BASE_URL =
         ? "http://localhost:5000"
         : window.location.origin;
 
+function getAuthToken() {
+    return localStorage.getItem("token") || localStorage.getItem("authToken") || localStorage.getItem("accessToken");
+}
+
+function getAuthHeaders() {
+    const token = getAuthToken();
+    const headers = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
+}
+
+function getCurrentUserId() {
+    // Best-effort: decode JWT payload (no verification; server is source of truth).
+    const token = getAuthToken();
+    if (!token) return null;
+    try {
+        const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        return payload.userId ? String(payload.userId) : null;
+    } catch (_) {
+        return null;
+    }
+}
+
 
 // ==========================================
 // Create Pagination Container
@@ -26,6 +49,52 @@ container.insertAdjacentElement("afterend", paginationContainer);
 
 
 // ==========================================
+// Follow / Unfollow
+// ==========================================
+
+async function toggleFollow(user, button) {
+    const token = getAuthToken();
+    if (!token) {
+        window.location.href = "login.html";
+        return;
+    }
+
+    const userId = user._id || user.id;
+    if (!userId) return;
+
+    button.disabled = true;
+    const wasFollowing = Boolean(user.isFollowing);
+
+    try {
+        const res = await fetch(`${API_BASE_URL}/api/users/${encodeURIComponent(userId)}/follow`, {
+            method: wasFollowing ? "DELETE" : "POST",
+            headers: getAuthHeaders(),
+        });
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || payload.success === false) {
+            throw new Error(payload.message || payload.error || "Follow action failed");
+        }
+
+        // Update local state so search/pagination keeps correct state.
+        user.isFollowing = Boolean(payload.data?.isFollowing);
+        if (typeof payload.data?.followersCount === "number") {
+            user.followersCount = payload.data.followersCount;
+        }
+
+        button.textContent = user.isFollowing ? "Following" : "Follow";
+        button.classList.toggle("is-following", user.isFollowing);
+        button.setAttribute("aria-pressed", String(user.isFollowing));
+    } catch (error) {
+        console.error("Follow toggle error:", error);
+        button.textContent = wasFollowing ? "Following" : "Follow";
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+// ==========================================
 // Create User Card
 // ==========================================
 
@@ -33,10 +102,12 @@ function createUserBox(user) {
 
     const userId = user._id || user.id;
 
-    const box = document.createElement("a");
-
+    const box = document.createElement("div");
     box.className = "user_box";
-    box.href = `profile.html?id=${encodeURIComponent(userId)}`;
+
+    const profileLink = document.createElement("a");
+    profileLink.className = "user_box__link";
+    profileLink.href = `profile.html?id=${encodeURIComponent(userId)}`;
 
     const avatar = document.createElement("img");
 
@@ -74,9 +145,42 @@ function createUserBox(user) {
     const arrow = document.createElement("span");
 
     arrow.className = "user_arrow";
-    arrow.textContent = "↗";
+    arrow.textContent = "→";
 
-    box.append(avatar, info, arrow);
+    profileLink.append(avatar, info, arrow);
+    box.append(profileLink);
+
+    // Follow button (hide for own card)
+    const me = getCurrentUserId();
+    const isSelf = Boolean(user.isSelf) || (me && String(userId) === String(me));
+    const loggedIn = Boolean(getAuthToken());
+
+    if (!isSelf) {
+        const followBtn = document.createElement("button");
+        followBtn.type = "button";
+        followBtn.className = "user-follow-btn" + (user.isFollowing ? " is-following" : "");
+        followBtn.textContent = user.isFollowing ? "Following" : "Follow";
+        followBtn.setAttribute("aria-pressed", String(Boolean(user.isFollowing)));
+        followBtn.setAttribute("aria-label", `${user.isFollowing ? "Unfollow" : "Follow"} ${user.username || "user"}`);
+
+        followBtn.addEventListener("click", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFollow(user, followBtn);
+        });
+
+        // If not logged in, still show button but it redirects to login.
+        if (!loggedIn) {
+            followBtn.title = "Log in to follow users";
+        }
+
+        box.append(followBtn);
+    } else {
+        const selfTag = document.createElement("span");
+        selfTag.className = "user-self-tag";
+        selfTag.textContent = "You";
+        box.append(selfTag);
+    }
 
     return box;
 }
@@ -233,7 +337,8 @@ async function loadUsers() {
         statusText.textContent = "Loading users...";
 
         const response = await fetch(
-            `${API_BASE_URL}/api/users`
+            `${API_BASE_URL}/api/users`,
+            { headers: getAuthHeaders() }
         );
 
         if (!response.ok) {

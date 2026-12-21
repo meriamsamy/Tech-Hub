@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const User = require("../models/User");
 const List = require("../models/List");
+const Follow = require("../models/Follow");
 
 const SAVED_ITEM_TYPES = ["Paper", "Model", "List"];
 const LIST_SOURCE = "Community";
@@ -70,6 +71,11 @@ async function enrichSavedItemsWithLists(savedItems) {
 // GET current user's profile
 exports.getMyProfile = async (req, res) => {
   try {
+    const [followersCount, followingCount] = await Promise.all([
+      Follow.countDocuments({ following: req.user._id }),
+      Follow.countDocuments({ follower: req.user._id }),
+    ]);
+
     res.status(200).json({
       success: true,
       data: {
@@ -79,6 +85,8 @@ exports.getMyProfile = async (req, res) => {
         role: req.user.role,
         bio: req.user.bio,
         avatar: req.user.avatar,
+        followersCount,
+        followingCount,
       },
     });
   } catch (error) {
@@ -445,6 +453,11 @@ exports.getUserProfileById = async (req, res) => {
 
         }
 
+        const [followersCount, followingCount] = await Promise.all([
+            Follow.countDocuments({ following: user._id }),
+            Follow.countDocuments({ follower: user._id }),
+        ]);
+
         res.status(200).json({
 
             success: true,
@@ -455,7 +468,9 @@ exports.getUserProfileById = async (req, res) => {
                 bio: user.bio,
                 role: user.role,
                 avatar: user.avatar,
-                createdAt: user.createdAt
+                createdAt: user.createdAt,
+                followersCount,
+                followingCount,
             }
 
         });
