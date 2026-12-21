@@ -98,6 +98,8 @@ app.use('/api/auth', accountsRouter);
 // All profile routes require authentication.
 // authMiddleware identifies the signed-in user and sets req.user.
 // ---------------------------------------------------------------------------
+// Get another user's public profile (no authentication required)
+app.get('/api/users/:id', profileController.getUserProfileById);
 
 app.use('/api/profile', authMiddleware);
 

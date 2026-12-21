@@ -299,6 +299,19 @@ async function fetchModels() {
 // ======================================================
 
 const modelsList = document.getElementById("models-list");
+// ======================================================
+// MODELS PAGINATION
+// ======================================================
+
+const MODELS_PER_PAGE = 10;
+
+let currentModelPage = 1;
+let filteredModels = [];
+
+const modelsPagination = document.createElement("div");
+modelsPagination.className = "models-pagination";
+
+modelsList.insertAdjacentElement("afterend", modelsPagination);
 
 // Current Selected Model
 let currentModel = null;
@@ -330,9 +343,22 @@ function getModelRating(modelName) {
 
 function displayModels(modelsToDisplay) {
 
-    modelsList.innerHTML = "";
+    // Store filtered models
+    filteredModels = modelsToDisplay;
 
-    if (modelsToDisplay.length === 0) {
+    // Reset page if current page exceeds available pages
+    const totalPages = Math.ceil(
+        filteredModels.length / MODELS_PER_PAGE
+    );
+
+    if (currentModelPage > totalPages) {
+        currentModelPage = Math.max(1, totalPages);
+    }
+
+    modelsList.innerHTML = "";
+    modelsPagination.innerHTML = "";
+
+    if (filteredModels.length === 0) {
         modelsList.innerHTML = `
             <p class="models-empty">
                 No AI models found.
@@ -341,13 +367,20 @@ function displayModels(modelsToDisplay) {
         return;
     }
 
-    modelsToDisplay.forEach((model) => {
+    // Get models for current page
+    const startIndex = (currentModelPage - 1) * MODELS_PER_PAGE;
+
+    const currentModels = filteredModels.slice(
+        startIndex,
+        startIndex + MODELS_PER_PAGE
+    );
+
+    currentModels.forEach((model) => {
 
         const modelCard = document.createElement("article");
 
         modelCard.className = "content-card item-card item-card--model";
 
-        // Store model ID on the card
         modelCard.dataset.modelId = model.id;
 
         modelCard.innerHTML = `
@@ -406,9 +439,10 @@ function displayModels(modelsToDisplay) {
         modelCard.querySelector(".model-card-rating").textContent =
             getModelRating(model.name);
 
-
         // Saved Items Button
-        const addToListButton = modelCard.querySelector(".model-card-add-to-list");
+        const addToListButton = modelCard.querySelector(
+            ".model-card-add-to-list"
+        );
 
         addToListButton.textContent = isModelSaved(model)
             ? "Remove from List"
@@ -430,11 +464,13 @@ function displayModels(modelsToDisplay) {
 
         });
 
-
         // Open model modal when clicking the card
         modelCard.addEventListener("click", (event) => {
 
-            if (event.target.closest("a") || event.target.closest("button")) {
+            if (
+                event.target.closest("a") ||
+                event.target.closest("button")
+            ) {
                 return;
             }
 
@@ -444,8 +480,74 @@ function displayModels(modelsToDisplay) {
 
     });
 
+    displayModelsPagination();
 }
 
+// ======================================================
+// DISPLAY MODELS PAGINATION
+// ======================================================
+
+function displayModelsPagination() {
+
+    modelsPagination.innerHTML = "";
+
+    const totalPages = Math.ceil(
+        filteredModels.length / MODELS_PER_PAGE
+    );
+
+    if (totalPages <= 1) {
+        return;
+    }
+
+    modelsPagination.innerHTML = `
+        <button
+            class="pagination-btn"
+            id="models-prev-page"
+            ${currentModelPage === 1 ? "disabled" : ""}
+        >
+            Previous
+        </button>
+
+        <span class="pagination-info">
+            Page ${currentModelPage} of ${totalPages}
+        </span>
+
+        <button
+            class="pagination-btn"
+            id="models-next-page"
+            ${currentModelPage === totalPages ? "disabled" : ""}
+        >
+            Next
+        </button>
+    `;
+
+    document.getElementById("models-prev-page")
+        .addEventListener("click", () => {
+
+            if (currentModelPage > 1) {
+
+                currentModelPage--;
+
+                displayModels(filteredModels);
+
+            }
+
+        });
+
+    document.getElementById("models-next-page")
+        .addEventListener("click", () => {
+
+            if (currentModelPage < totalPages) {
+
+                currentModelPage++;
+
+                displayModels(filteredModels);
+
+            }
+
+        });
+
+}
 
 // ======================================================
 // 4. LOAD SEARCH AND FILTERS
@@ -504,12 +606,9 @@ function setupModelFilters() {
 
     ratingFilter.innerHTML = `
         <option value="0">Any Rating</option>
-        <option value="1">⭐ 1+</option>
-        <option value="2">⭐ 2+</option>
-        <option value="3">⭐ 3+</option>
         <option value="4">⭐ 4+</option>
-        <option value="5">⭐ 5</option>
-    `;
+        <option value="3">⭐ 3+</option>
+            `;
 
     // Remove filters not supported by model data
     document.getElementById("typeFilter")
@@ -584,6 +683,7 @@ function setupModelFilters() {
             });
         }
 
+        currentModelPage = 1;
         displayModels(filteredModels);
     }
 

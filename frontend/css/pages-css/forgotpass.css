@@ -1,30 +1,33 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
-body{
+body {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: 'JetBrains Mono', monospace;
     flex-direction: column;
+
+    font-family: 'JetBrains Mono', monospace;
+
     background-color: var(--page-background);
-    color: white;
+    color: var(--primary-text);
+
     margin: 0;
     padding: 0;
     min-height: 100vh;
 }
 
-#holder{
+#holder {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     flex-direction: column;
     gap: 12px;
-    flex: 1;   
+    flex: 1;
     justify-content: center;
     margin: 180px;
 }
 
-#pass_forum{
+#pass_forum {
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -33,40 +36,55 @@ body{
     font-family: inherit;
 }
 
-#user_email{
+#user_email {
     width: 400px;
     height: 25px;
     margin: 5px;
     font-family: inherit;
+
+    background-color: var(--light-surface);
+    color: var(--primary-text);
+    border: 1px solid var(--border-color);
 }
 
-#forgot_pass_confirm{
+#user_email::placeholder {
+    color: var(--muted-text);
+}
+
+#forgot_pass_confirm {
     margin-top: 10px;
-    font-family: inherit;
-    transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
     width: 150px;
+
     font-family: inherit;
+    color: var(--button-text);
+    background-color: var(--accent-color);
+    border: 1px solid var(--accent-color);
+    border-radius: 6px;
+
+    cursor: pointer;
+    transition: box-shadow 0.3s ease-in-out, transform 0.3s ease-in-out;
 }
 
-#forgot_pass_confirm:hover{
+#forgot_pass_confirm:hover {
     box-shadow: 0 8px 10px rgba(0, 5, 17, 0.2);
     transform: translateY(-4px);
 }
 
-#holder a{
-    color:whitesmoke;
+#holder a {
+    color: var(--secondary-text);
 }
 
-#holder a:hover{
-    color:rgb(171, 171, 255);
+#holder a:hover {
+    color: var(--accent-color);
 }
 
-#holder a:visited{
-    color: rgb(171, 171, 255);
+#holder a:visited {
+    color: var(--secondary-text);
 }
 
-#email_doesnt_exist{
+#email_doesnt_exist {
     font-family: inherit;
+    color: var(--error-color);
 }
 
 #header {
@@ -96,9 +114,11 @@ body{
     font-size: 2rem;
     font-weight: 700;
     margin-bottom: 10px;
+    color: var(--primary-text);
 }
 
 #title_description {
     font-size: 1rem;
     font-weight: 500;
+    color: var(--secondary-text);
 }

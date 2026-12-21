@@ -20,13 +20,20 @@
     text-align: center;
 }
 
+.models-hero__label,
+.community-hero__label,
 .papers-hero__label {
+    display: inline-block;
     margin-bottom: 20px;
+    padding: 8px 16px;
+    border: 1px solid var(--light-surface);
+    border-radius: 30px;
+    background: var(--cta-surface);
     color: var(--accent-color);
-
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 3px;
+    text-transform: uppercase;
 }
 
 .papers-hero h1 {
@@ -484,4 +491,28 @@ body.modal-open {
 .pagination-info {
     color: var(--text-color);
     font-size: 14px;
+}
+/* ========================================
+   PAPERS CARD BUTTONS
+======================================== */
+
+.item-card--paper .item-card__footer {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    width: 100%;
+}
+
+.item-card--paper .item-card__footer .item-card__button {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    white-space: nowrap;
+    text-align: center;
 }

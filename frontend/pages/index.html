@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <meta charset="utf-8" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Discover AI models, research, and connect with the Tech Hub community.">
+    <title>Tech Hub | Explore. Share. Discover.</title>
 
     <link rel="stylesheet" href="../css/globals.css">
     <link rel="stylesheet" href="../css/themes.css">
@@ -12,598 +14,581 @@
 
     <script src="../js/components.js" defer></script>
     <script src="../js/theme.js" defer></script>
+
+    <!-- Latest content navigation styles -->
+    <style>
+        .landing-page .latest-grid {
+            position: relative;
+            --latest-gap: 24px;
+        }
+
+        .landing-page .latest-card {
+            transition: transform 0.5s ease;
+            will-change: transform;
+        }
+
+        .landing-page .latest-grid.latest-grid--swapped .latest-card--paper {
+            transform: translateX(calc(100% + var(--latest-gap)));
+        }
+
+        .landing-page .latest-grid.latest-grid--swapped .latest-card--model {
+            transform: translateX(calc(-100% - var(--latest-gap)));
+        }
+
+        .landing-page .latest-navigation {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 28px;
+            margin-top: 30px;
+        }
+
+        .landing-page .latest-navigation__previous,
+        .landing-page .latest-navigation__next {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .landing-page .latest-navigation__previous:hover,
+        .landing-page .latest-navigation__next:hover {
+            opacity: 0.7;
+            transform: scale(1.08);
+        }
+
+        .landing-page .latest-navigation__previous img,
+        .landing-page .latest-navigation__next img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .landing-page .latest-navigation__pagination {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .landing-page .latest-navigation__dot {
+            width: 11px;
+            height: 11px;
+            padding: 0;
+            border: 0;
+            border-radius: 20px;
+            background-color: var(--indicator-dot, #777);
+            cursor: pointer;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .landing-page .latest-navigation__dot--active {
+            width: 37px;
+            background-color: var(--indicator-active, #E9A23B);
+        }
+
+        .landing-page .latest-navigation button:focus-visible {
+            outline: 2px solid var(--accent-color, #E9A23B);
+            outline-offset: 4px;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .landing-page .latest-card,
+            .landing-page .latest-navigation button {
+                transition: none;
+            }
+        }
+    </style>
 </head>
 
 <body class="dark-theme">
+
 <div class="landing-page">
 
-    <!-- About Us Description -->
-    <div class="about-description-container">
-        <p class="about-description">
-            <span class="about-description-text">
-                At Tech Hub, we believe that artificial intelligence is transforming the way we understand and interact with the world.
-                Our platform brings together a wide range of AI models, scientific research,
-                and groundbreaking discoveries in one place. Whether you are a student, researcher, developer,
-                or simply curious about AI, Tech Hub helps you explore advanced technologies, discover valuable knowledge,
-                and stay connected with the latest developments in artificial intelligence and science.
-            </span>
-        </p>
-    </div>
-
-
-    <!-- Platform Features -->
-    <div class="div">
-
-        <!-- AI Models -->
-        <div class="feature-card">
-            <img class="feature-icon" src="../assets/icons/ai-models.svg" alt="AI Models" />
-
-            <p class="p">
-                <span class="span">AI Models</span>
-            </p>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Explore powerful AI models and discover their capabilities
-                    across different fields and applications.
-                </span>
-            </p>
-        </div>
-
-
-        <!-- Research Papers -->
-        <div class="feature-card">
-            <img class="feature-image" src="../assets/icons/research-papers.svg" alt="Research Papers" />
-
-            <p class="p">
-                <span class="span">Research Papers</span>
-            </p>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Discover scientific publications and explore groundbreaking
-                    research.
-                </span>
-            </p>
-        </div>
-
-
-        <!-- Scientific Discoveries -->
-        <div class="feature-card">
-            <img class="feature-image" src="../assets/icons/scientific-discoveries.svg" alt="Scientific Discoveries" />
-
-            <p class="p">
-                <span class="span">Scientific Discoveries</span>
-            </p>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Explore groundbreaking discoveries and scientific
-                    advancements shaping our understanding of the world.
-                </span>
-            </p>
-        </div>
-
-
-        <!-- Learning Hub -->
-        <div class="feature-card">
-            <img class="feature-image" src="../assets/icons/learning-hub.svg" alt="Learning Hub" />
-
-            <p class="p">
-                <span class="span">Learning Hub</span>
-            </p>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Expand your knowledge and explore concepts shaping
-                    the future of artificial intelligence.
-                </span>
-            </p>
-        </div>
-
-    </div>
-
-
-    <!-- More Platform Features -->
-    <div class="additional-features-section">
-
-        <!-- Latest Updates -->
-        <div class="additional-feature-card">
-            <img class="feature-image" src="../assets/icons/latest-updates.svg" alt="Latest Updates" />
-
-            <div class="additional-feature-title">
-                Latest Updates
-            </div>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Stay informed about the latest developments and innovations
-                    in the world of AI.
-                </span>
-            </p>
-        </div>
-
-
-        <!-- Community -->
-        <div class="feature-card">
-            <img class="feature-image" src="../assets/icons/community.svg" alt="Community" />
-
-            <p class="p">
-                <span class="span">Community</span>
-            </p>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Connect with people who share your passion for artificial
-                    intelligence and technology.
-                </span>
-            </p>
-        </div>
-
-
-        <!-- Trending Topics -->
-        <div class="feature-card">
-            <img class="feature-image" src="../assets/icons/trending-topics.svg" alt="Trending Topics" />
-
-            <p class="p">
-                <span class="span">Trending Topics</span>
-            </p>
-
-            <p class="feature-description">
-                <span class="feature-description-text">
-                    Explore trending AI topics, popular discussions,
-                    and emerging technologies.
-                </span>
-            </p>
-        </div>
-
-    </div>
-
-
-    <!-- About Us -->
-    <div class="about-section-heading">
-
-        <div class="about-section-label">
-            About Us
-        </div>
-
-        <p class="about-section-title">
-            Your Gateway to AI and Scientific Discovery.
-        </p>
-
-    </div>
-
-
-    <!-- Why Choose Us -->
-    <div class="why-choose-heading" id="why-choose-us">
-        <div class="why-choose-label">
-            Why Choose Us
-        </div>
-
-        <p class="why-choose-title">
-            Explore, Learn, and Stay Ahead in AI
-        </p>
-    </div>
-
-
-    <!-- Our Platform -->
-    <div class="platform-heading">
-
-        <div class="platform-label">
-            Explore Our Platform
-        </div>
-
-        <p class="platform-title">
-            Everything You Need to Discover AI
-        </p>
-
-    </div>
-
-
-    <!-- Latest Releases -->
-    <div class="testimonials-label-wrapper">
-        <div class="testimonials-label">
-            Latest Releases
-        </div>
-    </div>
-
-    <div class="testimonials-title">
-        Fresh From the AI World
-    </div>
-
-
-    <!-- AI Highlight -->
-    <div class="ai-highlight-card">
-
-        <div class="ai-highlight-background"></div>
-        <div class="ai-highlight-inner-background"></div>
-        <div class="ai-highlight-top-cutout"></div>
-        <div class="ai-highlight-bottom-cutout"></div>
-
-        <div class="ai-highlight-label">
-            AI
-        </div>
-
-        <div class="ai-highlight-link">
-            Explore<br/>
-            more
-        </div>
-
-    </div>
-
-
-    <!-- Explore Categories -->
-
-    <!-- AI Models -->
-    <a class="category-ai-models"
-       href="models.html"
-       style="display: block; text-decoration: none; color: inherit;">
-
-        <img class="category-image" src="../assets/img/image-5.png" alt="AI Models" />
-
-        <p class="category-ai-models-title">
-            <span class="category-title-text">AI Models</span>
-        </p>
-
-    </a>
-
-
-    <!-- Research Papers -->
-    <a class="category-research"
-       href="papers.html"
-       style="display: block; text-decoration: none; color: inherit;">
-
-        <img class="category-image" src="../assets/img/image-3.png" alt="Research Papers" />
-
-        <p class="category-research-title">
-            <span class="category-title-text">Research</span>
-        </p>
-
-    </a>
-
-
-    <!-- Community Lists -->
-    <a class="category-discoveries"
-       href="community.html"
-       style="display: block; text-decoration: none; color: inherit;">
-
-        <img class="category-image" src="../assets/img/image-2.png" alt="Lists" />
-
-        <p class="category-title">
-            <span class="category-title-text">Lists</span>
-        </p>
-
-    </a>
-
-
-    <!-- Community Users -->
-    <a class="category-community"
-       href="communityusers.html"
-       style="display: block; text-decoration: none; color: inherit;">
-
-        <img class="category-image" src="../assets/img/image-6.png" alt="Community Users" />
-
-        <p class="category-title">
-            <span class="category-title-text">Users</span>
-        </p>
-
-    </a>
-
-
-    <!-- Platform Image -->
-    <div class="platform-preview-image"></div>
-
-
-    <!-- FAQ Section -->
-    <div class="faq-list">
-
-        <div class="faq-entry">
-            <div class="faq-question-row" role="button" tabindex="0" aria-expanded="false">
-                <p class="faq-question">
-                    <span class="faq-question-text">What can I explore on Tech Hub?</span>
+    <!-- Shared navbar component -->
+    <header class="landing-header">
+        <div id="navbar-container"></div>
+    </header>
+
+    <main>
+
+        <!-- Hero -->
+        <section class="landing-hero" aria-labelledby="hero-title">
+            <div class="landing-hero__image" aria-hidden="true"></div>
+
+            <div class="landing-hero__content">
+                <p class="eyebrow">
+                    <span class="eyebrow__line"></span>
+                    A COMMUNITY FOR CURIOUS MINDS
                 </p>
 
-                <div class="faq-toggle-icon-wrapper">
-                    <img
-                        class="faq-toggle-icon"
-                        src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-dark-src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-light-src="../assets/icons/arrow-down-faq-light.svg"
-                        alt=""
-                    />
+                <h1 id="hero-title">
+                    Good ideas grow<br>
+                    <span>when they're shared.</span>
+                </h1>
+
+                <p class="landing-hero__description">
+                    Explore AI models, discover research, and connect with people who are curious about what comes next.
+                </p>
+
+                <div class="landing-hero__actions">
+                    <a
+                        class="button button--primary"
+                        href="signup.html"
+                        data-auth-cta
+                    >
+                        <span
+                            data-auth-label
+                            data-guest-text="Join the community"
+                            data-logged-in-text="Explore the community"
+                        >Join the community</span>
+
+                        <span aria-hidden="true">↗</span>
+                    </a>
+
+                    <a class="button button--text" href="#faq">
+                        Have questions? <span aria-hidden="true">↓</span>
+                    </a>
+                </div>
+
+                <div class="landing-hero__note">
+                    <span class="landing-hero__note-mark">Tech Hub</span>
+                    <span>
+                        Discover knowledge.<br>
+                        Share what you find.
+                    </span>
                 </div>
             </div>
 
-            <div class="faq-answer-wrapper">
-                <p class="faq-answer">
-                    <span class="faq-answer-text">
-                        You can explore AI models and research papers
-                        all in one place, along with learning resources, the latest AI updates,
-                        and a community of people who share your interest in AI.
-                    </span>
-                </p>
+            <div class="landing-hero__side-label" aria-hidden="true">
+                TECH HUB / COMMUNITY &amp; DISCOVERY
             </div>
-        </div>
+        </section>
 
 
-        <div class="faq-entry">
-            <div class="faq-question-row" role="button" tabindex="0" aria-expanded="false">
-                <p class="faq-question">
-                    <span class="faq-question-text">Can I access AI research papers?</span>
-                </p>
+        <!-- Intro -->
+        <section class="landing-intro section-shell" aria-labelledby="intro-title">
+            <div class="section-kicker">01 / WHY TECH HUB</div>
 
-                <div class="faq-toggle-icon-wrapper">
-                    <img
-                        class="faq-toggle-icon"
-                        src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-dark-src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-light-src="../assets/icons/arrow-down-faq-light.svg"
-                        alt=""
-                    />
+            <div class="landing-intro__grid">
+                <h2 id="intro-title">
+                    A space where<br>
+                    science meets <em>people.</em>
+                </h2>
+
+                <div class="landing-intro__copy">
+                    <p>
+                        Artificial intelligence moves forward through shared knowledge. Tech Hub brings together AI models,
+                        scientific research, discoveries, and the people exploring them.
+                    </p>
+
+                    <p>
+                        Whether you're learning, building, or researching, find useful resources and ideas worth sharing.
+                    </p>
                 </div>
             </div>
-
-            <div class="faq-answer-wrapper">
-                <p class="faq-answer">
-                    <span class="faq-answer-text">
-                        Yes! Tech Hub lets you browse AI research papers in one place and gives you
-                        a direct link to each paper's original source, where you can read the full text.
-                        The papers themselves aren't hosted on Tech Hub.
-                    </span>
-                </p>
-            </div>
-        </div>
+        </section>
 
 
-        <div class="faq-entry">
-            <div class="faq-question-row" role="button" tabindex="0" aria-expanded="false">
-                <p class="faq-question">
-                    <span class="faq-question-text">How can I explore AI models?</span>
-                </p>
-
-                <div class="faq-toggle-icon-wrapper">
-                    <img
-                        class="faq-toggle-icon"
-                        src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-dark-src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-light-src="../assets/icons/arrow-down-faq-light.svg"
-                        alt=""
-                    />
+        <!-- Discover the platform -->
+        <section class="discover-section section-shell" id="discover" aria-labelledby="discover-title">
+            <div class="section-heading">
+                <div>
+                    <div class="section-kicker">02 / EXPLORE</div>
+                    <h2 id="discover-title">Follow your curiosity.</h2>
                 </div>
+
+                <p>
+                    From practical tools to new research, explore the parts of AI that interest you.
+                </p>
             </div>
 
-            <div class="faq-answer-wrapper">
-                <p class="faq-answer">
-                    <span class="faq-answer-text">
-                        Open the Models page from the navigation bar to browse the available AI models.
-                        Each model links directly to its original platform, where you can try it yourself.
+            <div class="discover-grid">
+
+                <a class="discover-card discover-card--models" href="models.html">
+                    <img src="../assets/img/image-5.png" alt="" class="discover-card__image">
+                    <span class="discover-card__number">01</span>
+
+                    <span class="discover-card__content">
+                        <span class="discover-card__tag">TOOLS &amp; TECHNOLOGY</span>
+                        <span class="discover-card__title">AI Models</span>
+                        <span class="discover-card__description">
+                            Explore models, capabilities, and the ideas behind them.
+                        </span>
+                        <span class="discover-card__arrow" aria-hidden="true">↗</span>
                     </span>
-                </p>
+                </a>
+
+                <a class="discover-card discover-card--papers" href="papers.html">
+                    <img src="../assets/img/image-3.png" alt="" class="discover-card__image">
+                    <span class="discover-card__number">02</span>
+
+                    <span class="discover-card__content">
+                        <span class="discover-card__tag">KNOWLEDGE &amp; RESEARCH</span>
+                        <span class="discover-card__title">Research Papers</span>
+                        <span class="discover-card__description">
+                            Find publications and follow the latest scientific work.
+                        </span>
+                        <span class="discover-card__arrow" aria-hidden="true">↗</span>
+                    </span>
+                </a>
+
+                <a class="discover-card discover-card--lists" href="community.html">
+                    <img src="../assets/img/image-2.png" alt="" class="discover-card__image">
+                    <span class="discover-card__number">03</span>
+
+                    <span class="discover-card__content">
+                        <span class="discover-card__tag">PERSONAL COLLECTIONS</span>
+                        <span class="discover-card__title">Community Lists</span>
+                        <span class="discover-card__description">
+                            Save useful finds and explore collections shared by others.
+                        </span>
+                        <span class="discover-card__arrow" aria-hidden="true">↗</span>
+                    </span>
+                </a>
+
+                <a class="discover-card discover-card--people" href="communityusers.html">
+                    <img src="../assets/img/image-6.png" alt="" class="discover-card__image">
+                    <span class="discover-card__number">04</span>
+
+                    <span class="discover-card__content">
+                        <span class="discover-card__tag">PEOPLE &amp; COMMUNITY</span>
+                        <span class="discover-card__title">Members</span>
+                        <span class="discover-card__description">
+                            Connect with people who share your interest in technology.
+                        </span>
+                        <span class="discover-card__arrow" aria-hidden="true">↗</span>
+                    </span>
+                </a>
+
             </div>
-        </div>
+        </section>
 
 
-        <div class="faq-entry open">
-            <div class="faq-question-row" role="button" tabindex="0" aria-expanded="true">
-                <p class="faq-question">
-                    <span class="faq-question-text">Is Tech Hub free to use?</span>
-                </p>
-
-                <div class="faq-toggle-icon-wrapper">
-                    <img
-                        class="faq-toggle-icon"
-                        src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-dark-src="../assets/icons/arrow-down-faq-dark.svg"
-                        data-light-src="../assets/icons/arrow-down-faq-light.svg"
-                        alt=""
-                    />
+        <!-- Latest content -->
+        <section class="latest-section section-shell" aria-labelledby="latest-title">
+            <div class="section-heading section-heading--latest">
+                <div>
+                    <div class="section-kicker">03 / FRESH FINDS</div>
+                    <h2 id="latest-title">A little something new.</h2>
                 </div>
-            </div>
 
-            <div class="faq-answer-wrapper">
-                <p class="faq-answer">
-                    <span class="faq-answer-text">
-                        Yes! Tech Hub is free to use. It helps you discover AI models and research papers
-                        by providing direct links to their original sources.
-                        The content itself isn't hosted on Tech Hub,
-                        so you'll need to visit the original platforms to read papers or use models.
+                <p>
+                    Recently added to the world of AI. Pick a thread and see where it leads, 
+                    <span class="latest-section__highlight">
+                        Find more in the Models and Research sections.
                     </span>
                 </p>
             </div>
-        </div>
 
-    </div>
+            <div class="latest-grid" id="latest-grid">
+
+                <!-- Latest Paper -->
+                <article class="latest-card latest-card--paper">
+                    <div class="latest-card__topline">
+                        <span class="latest-card__badge">LATEST PAPER</span>
+                        <span class="latest-card__index">01</span>
+                    </div>
+
+                    <div class="latest-card__body">
+                        <h3 class="latest-card__title" id="latest-paper-title">
+                            Loading latest research...
+                        </h3>
+
+                        <p class="latest-card__meta" id="latest-paper-meta"></p>
+
+                        <p class="latest-card__text" id="latest-paper-text">
+                            Discover a recent paper from the research collection.
+                        </p>
+                    </div>
+
+                    <div class="latest-card__footer">
+                        <span class="latest-card__date" id="latest-paper-date"></span>
+
+                        <a
+                            class="latest-card__link"
+                            id="latest-paper-link"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            hidden
+                        >
+                            Read paper ↗
+                        </a>
+                    </div>
+                </article>
 
 
-    <!-- First Card: Latest Paper -->
-    <div class="testimonial-card-primary">
-        <div class="latest-card__body">
+                <!-- Latest Model -->
+                <article class="latest-card latest-card--model">
+                    <div class="latest-card__topline">
+                        <span class="latest-card__badge">LATEST MODEL</span>
+                        <span class="latest-card__index">02</span>
+                    </div>
 
-            <span class="latest-card__badge">Latest Paper</span>
+                    <div class="latest-card__body">
+                        <h3 class="latest-card__title" id="latest-model-title">
+                            Loading latest model...
+                        </h3>
 
-            <h3 class="latest-card__title" id="latest-paper-title">Loading...</h3>
+                        <p class="latest-card__meta" id="latest-model-meta"></p>
 
-            <p class="latest-card__meta" id="latest-paper-meta"></p>
+                        <p class="latest-card__text" id="latest-model-text">
+                            Explore a recently added model and what it can do.
+                        </p>
+                    </div>
 
-            <p class="latest-card__text" id="latest-paper-text"></p>
+                    <div class="latest-card__footer">
+                        <span class="latest-card__date" id="latest-model-date"></span>
 
-            <div class="latest-card__footer">
-                <span class="latest-card__date" id="latest-paper-date"></span>
+                        <a
+                            class="latest-card__link"
+                            id="latest-model-link"
+                            href="#"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            hidden
+                        >
+                            Try model ↗
+                        </a>
+                    </div>
+                </article>
 
-                <a class="latest-card__link" id="latest-paper-link"
-                   href="#" target="_blank" rel="noopener noreferrer" hidden>
-                    Read Paper &#8599;
+            </div>
+
+
+            <!-- Latest content navigation -->
+            <div class="latest-navigation" aria-label="Latest content navigation">
+
+                <button
+                    class="latest-navigation__previous"
+                    id="latest-previous"
+                    type="button"
+                    aria-label="Show first arrangement"
+                >
+                    <img
+                        src="../assets/icons/arrow-circle-left-dark.svg"
+                        data-dark-src="../assets/icons/arrow-circle-left-dark.svg"
+                        data-light-src="../assets/icons/arrow-circle-left-light.svg"
+                        alt=""
+                    >
+                </button>
+
+                <div class="latest-navigation__pagination" aria-label="Choose card arrangement">
+
+                    <button
+                        class="latest-navigation__dot latest-navigation__dot--active"
+                        type="button"
+                        data-position="0"
+                        aria-label="First arrangement"
+                        aria-current="true"
+                    ></button>
+
+                    <button
+                        class="latest-navigation__dot"
+                        type="button"
+                        data-position="1"
+                        aria-label="Second arrangement"
+                        aria-current="false"
+                    ></button>
+
+                </div>
+
+                <button
+                    class="latest-navigation__next"
+                    id="latest-next"
+                    type="button"
+                    aria-label="Show second arrangement"
+                >
+                    <img
+                        src="../assets/icons/arrow-circle-right-dark.svg"
+                        data-dark-src="../assets/icons/arrow-circle-right-dark.svg"
+                        data-light-src="../assets/icons/arrow-circle-right-light.svg"
+                        alt=""
+                    >
+                </button>
+
+            </div>
+        </section>
+
+
+        <!-- Community + science statement -->
+        <section class="community-band" aria-labelledby="community-title">
+            <div class="community-band__inner section-shell">
+
+                <div class="community-band__visual" aria-hidden="true">
+                    <div class="community-band__orbit community-band__orbit--one"></div>
+                    <div class="community-band__orbit community-band__orbit--two"></div>
+
+                    <span class="community-band__symbol">Tech Hub</span>
+
+                    <span class="community-band__caption">
+                        IDEAS IN<br>CONVERSATION
+                    </span>
+                </div>
+
+                <div class="community-band__content">
+                    <div class="section-kicker">04 / BE PART OF IT</div>
+
+                    <h2 id="community-title">
+                        Knowledge is better<br>
+                        when it <em>travels.</em>
+                    </h2>
+
+                    <p>
+                        Save what inspires you, share what you've learned, and discover perspectives from a community that keeps asking questions.
+                    </p>
+
+                    <a class="text-link" href="communityusers.html">
+                        Meet the community <span aria-hidden="true">↗</span>
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- FAQ -->
+        <section class="faq-section section-shell" id="faq" aria-labelledby="faq-title">
+            <div class="faq-section__intro">
+                <div class="section-kicker">05 / GOOD TO KNOW</div>
+
+                <h2 id="faq-title">
+                    A few questions,<br>
+                    <em>answered.</em>
+                </h2>
+
+                <p>
+                    Here's what you need to know before you dive in.
+                </p>
+            </div>
+
+            <div class="faq-list">
+
+                <article class="faq-entry open">
+                    <button class="faq-question-row" type="button" aria-expanded="true">
+                        <span class="faq-question-text">
+                            What can I explore on Tech Hub?
+                        </span>
+                        <span class="faq-toggle-icon" aria-hidden="true">+</span>
+                    </button>
+
+                    <div class="faq-answer-wrapper">
+                        <p class="faq-answer-text">
+                            You can explore AI models and research papers, discover learning resources and updates, and connect with people who share your interest in AI.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="faq-entry">
+                    <button class="faq-question-row" type="button" aria-expanded="false">
+                        <span class="faq-question-text">
+                            Can I access AI research papers?
+                        </span>
+                        <span class="faq-toggle-icon" aria-hidden="true">+</span>
+                    </button>
+
+                    <div class="faq-answer-wrapper">
+                        <p class="faq-answer-text">
+                            Yes. Tech Hub helps you browse research papers and provides links to their original sources, where you can read the full text. The papers themselves aren't hosted on Tech Hub.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="faq-entry">
+                    <button class="faq-question-row" type="button" aria-expanded="false">
+                        <span class="faq-question-text">
+                            How can I explore AI models?
+                        </span>
+                        <span class="faq-toggle-icon" aria-hidden="true">+</span>
+                    </button>
+
+                    <div class="faq-answer-wrapper">
+                        <p class="faq-answer-text">
+                            Visit the Models page to browse available AI models. Each model links to its original platform, where you can learn more or try it yourself.
+                        </p>
+                    </div>
+                </article>
+
+                <article class="faq-entry">
+                    <button class="faq-question-row" type="button" aria-expanded="false">
+                        <span class="faq-question-text">
+                            Is Tech Hub free to use?
+                        </span>
+                        <span class="faq-toggle-icon" aria-hidden="true">+</span>
+                    </button>
+
+                    <div class="faq-answer-wrapper">
+                        <p class="faq-answer-text">
+                            Yes. Tech Hub is free to use and helps you discover AI models and research through links to their original sources.
+                        </p>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+
+        <!-- Final call to action -->
+        <section class="final-cta section-shell" aria-labelledby="final-cta-title">
+            <div class="final-cta__inner">
+
+                <div class="final-cta__copy">
+                    <div class="section-kicker">
+                        YOUR NEXT DISCOVERY STARTS HERE
+                    </div>
+
+                    <h2 id="final-cta-title">
+                        Curiosity brought you here.<br>
+                        <em>Stay for the community.</em>
+                    </h2>
+
+                    <p>
+                        Explore new ideas, collect useful resources, and share what matters to you.
+                    </p>
+                </div>
+
+                <a
+                    href="signup.html"
+                    class="button button--primary"
+                    data-auth-cta
+                >
+                    <span
+                        data-auth-label
+                        data-guest-text="Join the community"
+                        data-logged-in-text="Explore the community"
+                    >Join the community</span>
+
+                    <span aria-hidden="true">↗</span>
                 </a>
             </div>
+        </section>
 
-        </div>
-    </div>
-
-
-    <!-- Second Card: Latest Model -->
-    <div class="testimonial-card-secondary">
-        <div class="latest-card__body">
-
-            <span class="latest-card__badge">Latest Model</span>
-
-            <h3 class="latest-card__title" id="latest-model-title">Loading...</h3>
-
-            <p class="latest-card__meta" id="latest-model-meta"></p>
-
-            <p class="latest-card__text" id="latest-model-text"></p>
-
-            <div class="latest-card__footer">
-                <span class="latest-card__date" id="latest-model-date"></span>
-
-                <a class="latest-card__link" id="latest-model-link"
-                   href="#" target="_blank" rel="noopener noreferrer" hidden>
-                    Try Model &#8599;
-                </a>
-            </div>
-
-        </div>
-    </div>
+    </main>
 
 
-    <!-- Card Navigation -->
-    <div class="testimonial-pagination">
-        <div class="testimonial-pagination-active"></div>
-        <div class="testimonial-pagination-dot"></div>
-    </div>
+    <!-- Shared footer component -->
+    <footer class="landing-footer">
+        <div id="footer-container"></div>
+    </footer>
 
 
-    <!-- Main Section -->
-    <img class="main-background-image" src="../assets/img/image-9.png" />
-
-    <div class="main-background-overlay"></div>
-
-    <div id="navbar-container"></div>
-
-    <p class="main-title">
-        Explore The Future Of Technology
-    </p>
-
-    <p class="main-description">
-        Discover Powerful AI Models and Explore Groundbreaking Research — All in One Place.
-    </p>
-
-
-    <!-- Divider -->
-    <svg class="section-divider"
-         width="1162"
-         height="1"
-         viewBox="0 0 1162 1"
-         fill="none"
-         xmlns="http://www.w3.org/2000/svg">
-
-        <line y1="0.5"
-              x2="1162"
-              y2="0.5"
-              stroke="white"
-              stroke-opacity="0.14"/>
-
-    </svg>
-
-
-    <!-- Service Areas -->
-    <p class="service-areas-description">
-        Discover AI models, explore scientific research, connect
-        with the AI community, and stay updated with the latest
-        breakthroughs in artificial intelligence.
-    </p>
-
-    <p class="service-areas-title">
-        Explore the World of Artificial Intelligence
-    </p>
-
-    <div class="service-areas-label">
-        Discover Tech Hub
-    </div>
-
-
-    <!-- Final CTA -->
-    <div class="final-cta-background"></div>
-
-    <div class="final-cta-button">
-        <a href="signup.html" class="final-cta-button-text">
-            Join Us Now and Sign Up for Free!
-        </a>
-    </div>
-
-    <p class="final-cta-description">
-        <span class="final-cta-description-text">
-            Your journey into artificial intelligence starts here.
-            Explore innovative models, discover research, and
-            unlock new possibilities with Tech Hub.
-        </span>
-    </p>
-
-
-    <!-- Navigation Arrows -->
-    <div class="testimonial-navigation-previous">
-        <img
-            class="testimonial-navigation-previous-icon"
-            src="../assets/icons/arrow-circle-left-dark.svg"
-            data-dark-src="../assets/icons/arrow-circle-left-dark.svg"
-            data-light-src="../assets/icons/arrow-circle-left-light.svg"
-        />
-    </div>
-
-    <div class="testimonial-navigation-next">
-        <img
-            class="testimonial-navigation-next-icon"
-            src="../assets/icons/arrow-circle-right-dark.svg"
-            data-dark-src="../assets/icons/arrow-circle-right-dark.svg"
-            data-light-src="../assets/icons/arrow-circle-right-light.svg"
-        />
-    </div>
-
-
-    <!-- Explore More Section -->
-    <div class="explore-more-section">
-
-        <div class="explore-more-divider"></div>
-
-        <img class="explore-more-image-primary" alt="" />
-
-        <img class="explore-more-image-secondary" alt="" />
-
-        <p class="explore-more-title">
-            <span class="explore-more-title-text"></span>
-        </p>
-
-        <img class="explore-more-image-tertiary" alt="" />
-
-        <div class="explore-more-indicator"></div>
-
-        <div class="explore-more-link">
-            Explore<br/>
-            What's Next
-        </div>
-
-    </div>
-
-
-    <!-- Footer -->
-    <div id="footer-container"></div>
-
-
-    <!-- Arrow -->
-    <div class="scroll-to-top-button" id="scroll-down-btn" style="cursor: pointer;">
-
-        <svg class="scroll-to-top-icon"
-             width="23"
-             height="23"
-             viewBox="0 0 23 23"
-             fill="none"
-             xmlns="http://www.w3.org/2000/svg">
-
-            <path d="M11.5 13.2115L17.2051 7.50188C17.6273 7.07961 18.3102 7.07961 18.7279 7.50188C19.1457 7.92415 19.1457 8.60696 18.7279 9.02922L12.2637 15.498C11.8549 15.9068 11.199 15.9157 10.7768 15.5294L4.26758 9.03372C4.05645 8.82258 3.95312 8.54407 4.26758 7.50637C4.68984 7.08411 5.37266 7.08411 5.79043 7.50637L11.5 13.2115Z"
-                  fill="white"/>
-
-        </svg>
-
-    </div>
+    <!-- Scroll to top -->
+    <button
+        class="scroll-to-top-button"
+        id="scroll-down-btn"
+        type="button"
+        aria-label="Scroll to top"
+    >
+        <span aria-hidden="true">↑</span>
+    </button>
 
 </div>
 

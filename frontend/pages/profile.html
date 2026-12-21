@@ -47,12 +47,25 @@
 
           <div class="user-info">
 
-            <div class="avatar" aria-label="User avatar placeholder">
+            <div class="avatar-container">
 
-              <svg viewBox="0 0 64 64" role="img" aria-hidden="true">
-                <circle cx="32" cy="21" r="10"></circle>
-                <path d="M13 54c1.5-11 8.5-17 19-17s17.5 6 19 17"></path>
-              </svg>
+                <img
+                    src="../assets/img/coolglassesedited.jpeg"
+                    alt="Profile Picture"
+                    class="avatar"
+                    id="profile-picture"
+                >
+
+                <label for="profile-picture-input" class="avatar-upload">
+                    <span>📷</span>
+                </label>
+
+                <input
+                    type="file"
+                    id="profile-picture-input"
+                    accept="image/png, image/jpeg, image/webp"
+                    hidden
+                >
 
             </div>
 

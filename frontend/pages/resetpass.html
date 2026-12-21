@@ -48,7 +48,7 @@
                 container.querySelectorAll('a').forEach(link => {
                     const href = link.getAttribute('href');
 
-                    if (href && (href.startsWith('pages/') || href === 'index.html')) {
+                    if (href && href.startsWith('pages/')) {
                         link.href = prefix + href;
                     }
                 });

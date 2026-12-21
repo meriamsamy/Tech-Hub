@@ -3,7 +3,14 @@ const API_BASE_URL = "http://localhost:5000/api";
 const PROFILE_ENDPOINT = `${API_BASE_URL}/profile`;
 const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;
 const SAVED_ITEMS_ENDPOINT = `${API_BASE_URL}/profile/saved-items`;
+const PUBLIC_USER_ENDPOINT = `${API_BASE_URL}/users`;
 
+const DEFAULT_AVATAR = new URL(
+  "../assets/img/coolglassesedited.jpeg",
+  document.baseURI
+).href;
+
+let isOwnProfile = false;
 let savedItems = [];
 let currentProfile = null;
 let userLists = [];
@@ -11,6 +18,32 @@ let userLists = [];
 // ==========================================
 // Authentication
 // ==========================================
+
+async function checkProfileOwnership() {
+  if (!getAuthToken() || !currentProfile) return false;
+
+  try {
+    const response = await fetch(PROFILE_ENDPOINT, {
+      headers: getAuthHeaders(),
+    });
+
+    if (!response.ok) return false;
+
+    const payload = await parseResponse(response);
+    const myProfile = payload.data || payload.user || payload;
+
+    const myId = myProfile.id || myProfile._id;
+    const displayedId = currentProfile.id || currentProfile._id;
+
+    if (!myId || !displayedId) return false;
+
+    return String(myId) === String(displayedId);
+
+  } catch (error) {
+    console.error("Profile ownership check failed:", error);
+    return false;
+  }
+}
 
 function getAuthToken() {
   return (
@@ -42,6 +75,8 @@ function clearAuthTokens() {
 }
 
 async function parseResponse(response) {
+  if (response.status === 204) return {};
+
   try {
     return await response.json();
   } catch {
@@ -70,13 +105,102 @@ function handleUnauthorized() {
 }
 
 // ==========================================
-// Profile API
+// Avatar Helpers
 // ==========================================
 
-async function loadProfileData() {
-  const token = getAuthToken();
+function getAvatarURL(avatar) {
+  if (!avatar || typeof avatar !== "string" || !avatar.trim()) {
+    return DEFAULT_AVATAR;
+  }
 
-  if (!token) {
+  const avatarPath = avatar.trim();
+
+  // Absolute URLs or image data
+  if (/^(https?:|data:|blob:)/i.test(avatarPath)) {
+    return avatarPath;
+  }
+
+  // Server-root paths, such as /assets/... or /uploads/...
+  if (avatarPath.startsWith("/")) {
+    return new URL(avatarPath, window.location.origin).href;
+  }
+
+  // Relative paths
+  return new URL(
+    avatarPath.replace(/^(\.\.\/|\.\/)+/, ""),
+    window.location.origin + "/"
+  ).href;
+}
+
+function setProfileAvatar(avatar) {
+  const avatarElement = document.getElementById("profile-picture");
+
+  if (!avatarElement) return;
+
+  avatarElement.onerror = function () {
+    this.onerror = null;
+    this.src = DEFAULT_AVATAR;
+  };
+
+  avatarElement.src = getAvatarURL(avatar);
+}
+
+
+// ==========================================
+// Profile Picture Upload Visibility
+// ==========================================
+
+function toggleProfilePictureUpload() {
+  const uploadButton = document.querySelector(".avatar-upload");
+
+  const profilePictureInput = document.getElementById(
+    "profile-picture-input"
+  );
+
+  if (uploadButton) {
+    uploadButton.style.display = isOwnProfile ? "" : "none";
+
+    uploadButton.setAttribute(
+      "aria-hidden",
+      String(!isOwnProfile)
+    );
+
+    uploadButton.style.pointerEvents = isOwnProfile ? "" : "none";
+  }
+
+  if (profilePictureInput) {
+    profilePictureInput.disabled = !isOwnProfile;
+  }
+}
+// ==========================================
+// Public and Private Profile API
+// ==========================================
+
+async function loadPublicProfileData(userId) {
+  const response = await fetch(
+    `${PUBLIC_USER_ENDPOINT}/${encodeURIComponent(userId)}`,
+    {
+      headers: {
+        Accept: "application/json",
+      },
+    }
+  );
+
+  const payload = await parseResponse(response);
+
+  if (!response.ok || payload.success === false) {
+    throw new Error(
+      getErrorMessage(payload, "Failed to load user profile.")
+    );
+  }
+
+  currentProfile = payload.data || payload.user || payload;
+
+  return currentProfile;
+}
+
+async function loadProfileData() {
+  if (!getAuthToken()) {
     const error = new Error("AUTH_REQUIRED");
     error.authRequired = true;
     throw error;
@@ -95,7 +219,7 @@ async function loadProfileData() {
     throw error;
   }
 
-  if (!response.ok) {
+  if (!response.ok || payload.success === false) {
     throw new Error(
       getErrorMessage(payload, "Failed to load profile.")
     );
@@ -130,6 +254,7 @@ async function loadComponent(container, path, name) {
     console.log(`${name} loaded successfully.`);
 
     return true;
+
   } catch (error) {
     console.error(`Error loading ${name}:`, error);
     return false;
@@ -144,6 +269,7 @@ function fixComponentPaths(container) {
 
     if (href === "index.html") {
       link.setAttribute("href", "index.html");
+
     } else if (href.startsWith("pages/")) {
       link.setAttribute("href", "../" + href);
     }
@@ -172,12 +298,14 @@ async function loadPageComponents() {
   if (!headerContainer && pageShell) {
     headerContainer = document.createElement("div");
     headerContainer.id = "header";
+
     pageShell.prepend(headerContainer);
   }
 
   if (!footerContainer && pageShell) {
     footerContainer = document.createElement("div");
     footerContainer.id = "footer-container";
+
     pageShell.appendChild(footerContainer);
   }
 
@@ -187,6 +315,7 @@ async function loadPageComponents() {
       "../components/navbar.html",
       "Navbar"
     ),
+
     loadComponent(
       footerContainer,
       "../components/footer.html",
@@ -230,13 +359,92 @@ function displayProfile() {
       currentProfile.bio || "No bio added yet.";
   }
 
+  // Always display an image, even if the backend has no avatar.
+  setProfileAvatar(currentProfile.avatar);
+
   const actions = document.querySelector(".profile-actions");
 
   if (actions) {
-    actions.style.display = "";
+    actions.style.display = isOwnProfile ? "" : "none";
+  toggleProfilePictureUpload();
   }
 }
 
+// ==========================================
+// Profile Picture Upload
+// ==========================================
+
+function setupProfilePictureUpload() {
+  const profilePictureInput = document.getElementById(
+    "profile-picture-input"
+  );
+
+  const profilePicture = document.getElementById("profile-picture");
+
+  if (!profilePictureInput || !profilePicture) return;
+
+  // Only the profile owner can upload a picture.
+  toggleProfilePictureUpload();
+
+  if (!isOwnProfile) {
+    profilePictureInput.value = "";
+    return;
+  }
+
+  // Prevent duplicate event listeners.
+  if (profilePictureInput.dataset.initialized === "true") return;
+
+  profilePictureInput.dataset.initialized = "true";
+
+  profilePictureInput.addEventListener("change", function () {
+
+    // Security check: prevent uploading to another user's profile.
+    if (!isOwnProfile) {
+      this.value = "";
+      toggleProfilePictureUpload();
+      return;
+    }
+
+    const file = this.files[0];
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      alert("Please select a JPG, PNG, or WEBP image.");
+      this.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Image size must be less than 5MB.");
+      this.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = (event) => {
+
+      if (!isOwnProfile) return;
+
+      profilePicture.onerror = null;
+      profilePicture.src = event.target.result;
+    };
+
+    reader.onerror = () => {
+      alert("Could not read the selected image.");
+      this.value = "";
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
 // ==========================================
 // Modal
 // ==========================================
@@ -253,27 +461,24 @@ function createModal() {
     <div class="profile-modal__overlay"></div>
 
     <div class="profile-modal__panel">
-
       <button
         class="profile-modal__close"
         type="button"
-        aria-label="Close modal">
+        aria-label="Close modal"
+      >
         &times;
       </button>
 
       <div id="profile-modal-content"></div>
-
     </div>
   `;
 
   document.body.appendChild(modal);
 
-  modal
-    .querySelector(".profile-modal__close")
+  modal.querySelector(".profile-modal__close")
     .addEventListener("click", closeModal);
 
-  modal
-    .querySelector(".profile-modal__overlay")
+  modal.querySelector(".profile-modal__overlay")
     .addEventListener("click", closeModal);
 }
 
@@ -291,8 +496,7 @@ function openModal(content) {
 }
 
 function closeModal() {
-  document
-    .getElementById("profile-modal")
+  document.getElementById("profile-modal")
     ?.classList.remove("active");
 
   document.body.classList.remove("profile-modal-open");
@@ -364,13 +568,15 @@ function editProfile() {
         <button
           type="button"
           class="button button-outline"
-          id="cancel-edit">
+          id="cancel-edit"
+        >
           Cancel
         </button>
 
         <button
           type="submit"
-          class="button button-dark">
+          class="button button-dark"
+        >
           Save Changes
         </button>
 
@@ -379,12 +585,10 @@ function editProfile() {
     </form>
   `);
 
-  document
-    .getElementById("cancel-edit")
+  document.getElementById("cancel-edit")
     .addEventListener("click", closeModal);
 
-  document
-    .getElementById("edit-profile-form")
+  document.getElementById("edit-profile-form")
     .addEventListener("submit", async (event) => {
       event.preventDefault();
 
@@ -421,7 +625,7 @@ function editProfile() {
           return;
         }
 
-        if (!response.ok) {
+        if (!response.ok || payload.success === false) {
           throw new Error(
             getErrorMessage(payload, "Failed to update profile.")
           );
@@ -430,9 +634,11 @@ function editProfile() {
         currentProfile = payload.data || payload.user || payload;
 
         displayProfile();
+
         closeModal();
 
         alert("Profile updated successfully.");
+
       } catch (error) {
         console.error("Profile update error:", error);
 
@@ -541,6 +747,7 @@ function getListItemUrl(item) {
     return ["http:", "https:"].includes(parsed.protocol)
       ? parsed.href
       : "";
+
   } catch {
     return "";
   }
@@ -577,18 +784,14 @@ async function sendListRequest(url, method, body = null) {
   if (response.status === 401) {
     handleUnauthorized();
 
-    throw new Error("Your session has expired. Please log in again.");
-  }
-
-  if (!response.ok) {
     throw new Error(
-      getErrorMessage(payload, "Something went wrong.")
+      "Your session has expired. Please log in again."
     );
   }
 
-  if (payload.success === false) {
+  if (!response.ok || payload.success === false) {
     throw new Error(
-      getErrorMessage(payload, "The operation failed.")
+      getErrorMessage(payload, "Something went wrong.")
     );
   }
 
@@ -610,10 +813,6 @@ function normalizeSavedItemsResponse(payload) {
 
   return [];
 }
-
-// ==========================================
-// Saved Items Loading and Errors
-// ==========================================
 
 function renderSavedItemsLoading() {
   const container = document.getElementById("saved-items");
@@ -637,15 +836,15 @@ function renderSavedItemsError(message) {
       <button
         type="button"
         class="text-link collection-card__view"
-        id="retry-saved-items">
+        id="retry-saved-items"
+      >
         Try again ↻
       </button>
 
     </div>
   `;
 
-  document
-    .getElementById("retry-saved-items")
+  document.getElementById("retry-saved-items")
     ?.addEventListener("click", loadMySavedItems);
 }
 
@@ -654,9 +853,7 @@ function renderSavedItemsError(message) {
 // ==========================================
 
 async function loadMySavedItems() {
-  const token = getAuthToken();
-
-  if (!token) {
+  if (!getAuthToken()) {
     savedItems = [];
     renderSavedItems();
     return;
@@ -677,7 +874,7 @@ async function loadMySavedItems() {
       return;
     }
 
-    if (!response.ok) {
+    if (!response.ok || payload.success === false) {
       throw new Error(
         getErrorMessage(
           payload,
@@ -686,15 +883,10 @@ async function loadMySavedItems() {
       );
     }
 
-    if (payload.success === false) {
-      throw new Error(
-        getErrorMessage(payload, "Could not load saved items.")
-      );
-    }
-
     savedItems = normalizeSavedItemsResponse(payload);
 
     renderSavedItems();
+
   } catch (error) {
     console.error("Failed to load saved items:", error);
 
@@ -711,6 +903,7 @@ async function loadMySavedItems() {
 
 function renderSavedItems() {
   const container = document.getElementById("saved-items");
+
   const countElement = document.getElementById("saved-items-count");
 
   if (!container) return;
@@ -749,6 +942,7 @@ function renderSavedItems() {
       "Saved Item";
 
     const url = getListItemUrl(item);
+
     const source = item.source || "";
 
     return `
@@ -766,11 +960,9 @@ function renderSavedItems() {
 
               ${
                 source
-                  ? `
-                    <span class="collection-number">
+                  ? `<span class="collection-number">
                       ${escapeHTML(source)}
-                    </span>
-                  `
+                    </span>`
                   : ""
               }
 
@@ -792,20 +984,17 @@ function renderSavedItems() {
 
             ${
               url
-                ? `
-                  <a
+                ? `<a
                     href="${escapeHTML(url)}"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="text-link collection-card__view">
+                    class="text-link collection-card__view"
+                  >
                     Open Item ↗
-                  </a>
-                `
-                : `
-                  <span class="collection-card__view">
+                  </a>`
+                : `<span class="collection-card__view">
                     No link available
-                  </span>
-                `
+                  </span>`
             }
 
           </div>
@@ -843,15 +1032,15 @@ function renderListsError(message) {
       <button
         type="button"
         class="text-link collection-card__view"
-        id="retry-load-lists">
+        id="retry-load-lists"
+      >
         Try again ↻
       </button>
 
     </div>
   `;
 
-  document
-    .getElementById("retry-load-lists")
+  document.getElementById("retry-load-lists")
     ?.addEventListener("click", loadMyLists);
 }
 
@@ -861,19 +1050,24 @@ function renderListsError(message) {
 
 function renderAuthRequired() {
   currentProfile = null;
+
   userLists = [];
   savedItems = [];
 
   const nameElement = document.getElementById("user-name");
+
   const metaElement = document.querySelector(".user-meta");
+
   const bioElement = document.querySelector(".bio");
 
   const countElement = document.getElementById("lists-count");
+
   const savedItemsCount = document.getElementById("saved-items-count");
 
   const actions = document.querySelector(".profile-actions");
 
   const listsContainer = document.getElementById("user-lists");
+
   const savedItemsContainer = document.getElementById("saved-items");
 
   if (nameElement) {
@@ -936,6 +1130,9 @@ function renderAuthRequired() {
       </div>
     `;
   }
+
+  // Display default avatar for guests.
+  setProfileAvatar(null);
 }
 
 // ==========================================
@@ -955,7 +1152,6 @@ function setupAddListButton() {
     addButton.id = "add-list-button";
     addButton.type = "button";
     addButton.className = "button button-dark";
-
     addButton.textContent = "+ Create New List";
 
     listsContainer.parentElement.insertBefore(
@@ -964,12 +1160,11 @@ function setupAddListButton() {
     );
   }
 
-  // Prevent adding the same event listener more than once.
   addButton.onclick = openCreateListForm;
 }
 
 // ==========================================
-// List Form - Items
+// List Form Items
 // ==========================================
 
 function addItemFormRow(item = {}) {
@@ -983,6 +1178,7 @@ function addItemFormRow(item = {}) {
 
   row.innerHTML = `
     <div class="profile-form__field">
+
       <label>Item Name</label>
 
       <input
@@ -991,9 +1187,11 @@ function addItemFormRow(item = {}) {
         placeholder="e.g. Attention Is All You Need"
         value="${escapeHTML(item.name || "")}"
       >
+
     </div>
 
     <div class="profile-form__field">
+
       <label>Item Type</label>
 
       <input
@@ -1002,9 +1200,11 @@ function addItemFormRow(item = {}) {
         placeholder="Paper, Model, Book..."
         value="${escapeHTML(item.type || "")}"
       >
+
     </div>
 
     <div class="profile-form__field">
+
       <label>Item Link</label>
 
       <input
@@ -1013,20 +1213,19 @@ function addItemFormRow(item = {}) {
         placeholder="https://example.com"
         value="${escapeHTML(item.link || item.url || "")}"
       >
+
     </div>
 
     <button
       type="button"
-      class="button button-outline remove-list-item">
+      class="button button-outline remove-list-item"
+    >
       Remove Item
     </button>
   `;
 
-  row
-    .querySelector(".remove-list-item")
-    .addEventListener("click", () => {
-      row.remove();
-    });
+  row.querySelector(".remove-list-item")
+    .addEventListener("click", () => row.remove());
 
   container.appendChild(row);
 }
@@ -1039,9 +1238,17 @@ function collectListItems() {
   const items = [];
 
   for (const row of rows) {
-    const name = row.querySelector('[name="item-name"]').value.trim();
-    const type = row.querySelector('[name="item-type"]').value.trim();
-    const link = row.querySelector('[name="item-link"]').value.trim();
+    const name = row
+      .querySelector('[name="item-name"]')
+      .value.trim();
+
+    const type = row
+      .querySelector('[name="item-type"]')
+      .value.trim();
+
+    const link = row
+      .querySelector('[name="item-link"]')
+      .value.trim();
 
     if (!name && !type && !link) continue;
 
@@ -1055,6 +1262,7 @@ function collectListItems() {
 
     try {
       parsedURL = new URL(link);
+
     } catch {
       throw new Error("Please enter a valid item link.");
     }
@@ -1107,6 +1315,7 @@ function openListForm(list = null) {
     <form id="list-form" class="profile-form">
 
       <div class="profile-form__field">
+
         <label for="list-title">List Title</label>
 
         <input
@@ -1118,9 +1327,11 @@ function openListForm(list = null) {
           value="${escapeHTML(list?.title || "")}"
           required
         >
+
       </div>
 
       <div class="profile-form__field">
+
         <label for="list-description">Description</label>
 
         <textarea
@@ -1130,49 +1341,62 @@ function openListForm(list = null) {
           placeholder="Describe your collection..."
           required
         >${escapeHTML(list?.description || "")}</textarea>
+
       </div>
 
       <div class="profile-form__field">
+
         <label for="list-category">Category</label>
 
         <select id="list-category" name="category" required>
 
-          <option value="Models"
-            ${list?.category === "Models" ? "selected" : ""}>
+          <option
+            value="Models"
+            ${list?.category === "Models" ? "selected" : ""}
+          >
             Models
           </option>
 
-          <option value="Papers"
-            ${list?.category === "Papers" ? "selected" : ""}>
+          <option
+            value="Papers"
+            ${list?.category === "Papers" ? "selected" : ""}
+          >
             Papers
           </option>
 
-          <option value="Mixed"
-            ${!list?.category || list.category === "Mixed" ? "selected" : ""}>
+          <option
+            value="Mixed"
+            ${!list?.category || list.category === "Mixed" ? "selected" : ""}
+          >
             Mixed
           </option>
 
         </select>
+
       </div>
 
       <div class="profile-form__field">
+
         <label for="list-visibility">Visibility</label>
 
         <select id="list-visibility" name="visibility">
 
           <option
             value="public"
-            ${list?.visibility === "public" ? "selected" : ""}>
+            ${list?.visibility === "public" ? "selected" : ""}
+          >
             Public
           </option>
 
           <option
             value="private"
-            ${!list || list.visibility !== "public" ? "selected" : ""}>
+            ${!list || list.visibility !== "public" ? "selected" : ""}
+          >
             Private
           </option>
 
         </select>
+
       </div>
 
       <div class="profile-form__field">
@@ -1188,7 +1412,8 @@ function openListForm(list = null) {
         <button
           type="button"
           class="button button-outline"
-          id="add-list-item">
+          id="add-list-item"
+        >
           + Add Item
         </button>
 
@@ -1199,13 +1424,15 @@ function openListForm(list = null) {
         <button
           type="button"
           class="button button-outline"
-          id="cancel-list-form">
+          id="cancel-list-form"
+        >
           Cancel
         </button>
 
         <button
           type="submit"
-          class="button button-dark">
+          class="button button-dark"
+        >
           ${isEditing ? "Save Changes" : "Create List"}
         </button>
 
@@ -1226,18 +1453,13 @@ function openListForm(list = null) {
     addItemFormRow();
   }
 
-  document
-    .getElementById("add-list-item")
-    .addEventListener("click", () => {
-      addItemFormRow();
-    });
+  document.getElementById("add-list-item")
+    .addEventListener("click", () => addItemFormRow());
 
-  document
-    .getElementById("cancel-list-form")
+  document.getElementById("cancel-list-form")
     .addEventListener("click", closeModal);
 
-  document
-    .getElementById("list-form")
+  document.getElementById("list-form")
     .addEventListener("submit", async (event) => {
       event.preventDefault();
 
@@ -1266,11 +1488,7 @@ function openListForm(list = null) {
           throw new Error("Please enter a list description.");
         }
 
-        if (
-          !["Models", "Papers", "Mixed"].includes(
-            listData.category
-          )
-        ) {
+        if (!["Models", "Papers", "Mixed"].includes(listData.category)) {
           throw new Error("Please select a valid category.");
         }
 
@@ -1281,8 +1499,14 @@ function openListForm(list = null) {
         submitButton.disabled = true;
         submitButton.textContent = "Saving...";
 
+        const listId = list?._id || list?.id;
+
+        if (isEditing && !listId) {
+          throw new Error("Cannot update this list: missing list ID.");
+        }
+
         const endpoint = isEditing
-          ? `${MY_LISTS_ENDPOINT}/${encodeURIComponent(list._id || list.id)}`
+          ? `${MY_LISTS_ENDPOINT}/${encodeURIComponent(listId)}`
           : MY_LISTS_ENDPOINT;
 
         await sendListRequest(
@@ -1300,6 +1524,7 @@ function openListForm(list = null) {
             ? "List updated successfully."
             : "List created successfully."
         );
+
       } catch (error) {
         console.error("List save error:", error);
 
@@ -1307,6 +1532,7 @@ function openListForm(list = null) {
 
         if (submitButton) {
           submitButton.disabled = false;
+
           submitButton.textContent = isEditing
             ? "Save Changes"
             : "Create List";
@@ -1333,11 +1559,11 @@ async function deleteMyList(listId) {
     return;
   }
 
-  const confirmed = confirm(
+  if (!confirm(
     "Are you sure you want to delete this list? This action cannot be undone."
-  );
-
-  if (!confirmed) return;
+  )) {
+    return;
+  }
 
   try {
     await sendListRequest(
@@ -1348,6 +1574,7 @@ async function deleteMyList(listId) {
     await loadMyLists();
 
     alert("List deleted successfully.");
+
   } catch (error) {
     console.error("Delete list error:", error);
 
@@ -1361,6 +1588,7 @@ async function deleteMyList(listId) {
 
 function renderMyLists() {
   const container = document.getElementById("user-lists");
+
   const count = document.getElementById("lists-count");
 
   if (!container) return;
@@ -1397,6 +1625,7 @@ function renderMyLists() {
 
   container.innerHTML = userLists.map((list, index) => {
     const id = list._id || list.id || "";
+
     const title = list.title || "Untitled list";
 
     const description =
@@ -1415,7 +1644,8 @@ function renderMyLists() {
     return `
       <article
         class="collection-card"
-        data-list-id="${escapeHTML(id)}">
+        data-list-id="${escapeHTML(id)}"
+      >
 
         <div class="collection-card__main">
 
@@ -1465,7 +1695,8 @@ function renderMyLists() {
               type="button"
               class="text-link collection-card__view"
               data-action="view-list"
-              data-list-id="${escapeHTML(id)}">
+              data-list-id="${escapeHTML(id)}"
+            >
               View List ↗
             </button>
 
@@ -1473,7 +1704,8 @@ function renderMyLists() {
               type="button"
               class="text-link collection-card__view"
               data-action="edit-list"
-              data-list-id="${escapeHTML(id)}">
+              data-list-id="${escapeHTML(id)}"
+            >
               Edit
             </button>
 
@@ -1481,7 +1713,8 @@ function renderMyLists() {
               type="button"
               class="text-link collection-card__view"
               data-action="delete-list"
-              data-list-id="${escapeHTML(id)}">
+              data-list-id="${escapeHTML(id)}"
+            >
               Delete
             </button>
 
@@ -1525,9 +1758,9 @@ function renderMyLists() {
 // ==========================================
 
 async function loadMyLists() {
-  const token = getAuthToken();
-
-  if (!token) {
+  if (!getAuthToken()) {
+    isOwnProfile = false;
+    toggleProfilePictureUpload();
     renderAuthRequired();
     return;
   }
@@ -1547,7 +1780,7 @@ async function loadMyLists() {
       return;
     }
 
-    if (!response.ok) {
+    if (!response.ok || payload.success === false) {
       throw new Error(
         getErrorMessage(
           payload,
@@ -1556,15 +1789,10 @@ async function loadMyLists() {
       );
     }
 
-    if (payload.success === false) {
-      throw new Error(
-        getErrorMessage(payload, "Could not load your lists.")
-      );
-    }
-
     userLists = normalizeListResponse(payload);
 
     renderMyLists();
+
   } catch (error) {
     console.error("Failed to load profile lists:", error);
 
@@ -1584,6 +1812,7 @@ function displayListDetails(list) {
 
   const itemCards = items.map((item) => {
     const name = getListItemName(item);
+
     const description = getListItemDescription(item);
 
     const itemType =
@@ -1607,15 +1836,14 @@ function displayListDetails(list) {
 
         ${
           url
-            ? `
-              <a
+            ? `<a
                 href="${escapeHTML(url)}"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-link saved-item__link">
+                class="text-link saved-item__link"
+              >
                 Open item ↗
-              </a>
-            `
+              </a>`
             : ""
         }
 
@@ -1656,12 +1884,9 @@ function displayListDetails(list) {
       ${
         items.length
           ? itemCards
-          : `
-            <p class="profile-empty">
-              This list is empty.
-              Add papers or models to see them here.
-            </p>
-          `
+          : `<p class="profile-empty">
+              This list is empty. Add papers or models to see them here.
+            </p>`
       }
 
     </div>
@@ -1678,6 +1903,7 @@ function setupMobileMenu() {
   if (!header) return;
 
   const menuButton = header.querySelector(".mobile-menu");
+
   const navLinks = header.querySelector(".nav-links");
 
   if (!menuButton || !navLinks) return;
@@ -1685,10 +1911,7 @@ function setupMobileMenu() {
   menuButton.addEventListener("click", () => {
     const isOpen = navLinks.classList.toggle("active");
 
-    menuButton.setAttribute(
-      "aria-expanded",
-      String(isOpen)
-    );
+    menuButton.setAttribute("aria-expanded", String(isOpen));
   });
 
   navLinks.querySelectorAll("a").forEach((link) => {
@@ -1721,15 +1944,23 @@ function setupProfileButtons() {
     ".profile-actions .button-dark"
   );
 
-  settingsButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    openSettings();
-  });
+  if (settingsButton && settingsButton.dataset.initialized !== "true") {
+    settingsButton.dataset.initialized = "true";
 
-  editButton?.addEventListener("click", (event) => {
-    event.preventDefault();
-    editProfile();
-  });
+    settingsButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      openSettings();
+    });
+  }
+
+  if (editButton && editButton.dataset.initialized !== "true") {
+    editButton.dataset.initialized = "true";
+
+    editButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      editProfile();
+    });
+  }
 }
 
 // ==========================================
@@ -1737,30 +1968,158 @@ function setupProfileButtons() {
 // ==========================================
 
 async function initializeProfilePage() {
+  
+  // Hide camera until profile ownership is verified.
+  isOwnProfile = false;
+  toggleProfilePictureUpload();
+
   await loadPageComponents();
 
   createModal();
 
-  setupProfileButtons();
   setupMobileMenu();
-  setupAddListButton();
 
-  // Check authentication before making API requests.
-  if (!getAuthToken()) {
-    renderAuthRequired();
+  const params = new URLSearchParams(window.location.search);
 
-    console.log("Profile requires authentication.");
+  const isPublicProfile = params.has("id");
+
+  const userId = params.get("id")?.trim();
+
+  // ========================================
+  // Public Profile
+  // ========================================
+
+  if (isPublicProfile) {
+    const savedSection = document.getElementById(
+      "saved-items-section"
+    );
+
+    const listsSection = document.getElementById(
+      "my-lists-section"
+    );
+
+    const actions = document.querySelector(".profile-actions");
+
+    if (savedSection) {
+      savedSection.style.display = "none";
+    }
+
+    if (listsSection) {
+      listsSection.style.display = "none";
+    }
+
+    if (actions) {
+      actions.style.display = "none";
+    }
+
+    if (!userId) {
+      const nameElement = document.getElementById("user-name");
+
+      const bioElement = document.querySelector(".bio");
+
+      if (nameElement) {
+        nameElement.textContent = "User not found";
+      }
+
+      if (bioElement) {
+        bioElement.textContent =
+          "This profile doesn't exist or is unavailable.";
+      }
+
+      setProfileAvatar(null);
+
+      return;
+    }
+
+    try {
+      await loadPublicProfileData(userId);
+
+      // Check if the displayed profile belongs to the logged-in user.
+      isOwnProfile = await checkProfileOwnership();
+
+      displayProfile();
+
+      if (isOwnProfile) {
+        setupProfilePictureUpload();
+
+        setupProfileButtons();
+
+        setupAddListButton();
+
+        if (savedSection) {
+          savedSection.style.display = "";
+        }
+
+        if (listsSection) {
+          listsSection.style.display = "";
+        }
+
+        await Promise.all([
+          loadMySavedItems(),
+          loadMyLists(),
+        ]);
+
+      } else {
+        if (savedSection) {
+          savedSection.style.display = "none";
+        }
+
+        if (listsSection) {
+          listsSection.style.display = "none";
+        }
+
+        if (actions) {
+          actions.style.display = "none";
+        }
+      }
+
+      document.title =
+        `${currentProfile.username || "User"} | Tech Hub`;
+
+    } catch (error) {
+      console.error("Public profile error:", error);
+
+      const nameElement = document.getElementById("user-name");
+
+      const bioElement = document.querySelector(".bio");
+
+      if (nameElement) {
+        nameElement.textContent = "User not found";
+      }
+
+      if (bioElement) {
+        bioElement.textContent =
+          "This profile doesn't exist or is unavailable.";
+      }
+
+      setProfileAvatar(null);
+    }
 
     return;
   }
 
+  // ========================================
+  // Private Profile
+  // ========================================
+
+  if (!getAuthToken()) {
+    renderAuthRequired();
+    return;
+  }
+
   try {
-    // Load the authenticated user's profile first.
     await loadProfileData();
+
+    isOwnProfile = true;
 
     displayProfile();
 
-    // Load Saved Items and Custom Lists independently.
+    setupProfilePictureUpload();
+
+    setupProfileButtons();
+
+    setupAddListButton();
+
     await Promise.all([
       loadMySavedItems(),
       loadMyLists(),
@@ -1771,7 +2130,9 @@ async function initializeProfilePage() {
 
     if (error.authRequired) {
       clearAuthTokens();
+
       renderAuthRequired();
+
       return;
     }
 
@@ -1782,8 +2143,7 @@ async function initializeProfilePage() {
     }
 
     renderListsError(
-      error.message ||
-      "Unable to load your profile. Please try again."
+      error.message || "Unable to load your profile."
     );
   }
 
@@ -1791,10 +2151,7 @@ async function initializeProfilePage() {
 }
 
 // ==========================================
-// Start
+// Run after the script is loaded
 // ==========================================
 
-document.addEventListener(
-  "DOMContentLoaded",
-  initializeProfilePage
-);
+initializeProfilePage();

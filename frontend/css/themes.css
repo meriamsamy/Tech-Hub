@@ -1,71 +1,116 @@
-/* Dark Theme */
-.dark-theme {
-    --background-color: #23262d;
-    --primary-text: #ffffff;
-    --secondary-text: #ececec;
-    --muted-text: #b6b6b6;
-    --accent-color: #ffa500;
+/* =========================
+   Dark Theme
+========================= */
 
-    --light-surface: #ffffff17;
-    --card-surface: #ffffff3d;
-    --navbar-background: #23262d; /* for navbar pages as well*/
-    --paper-card-background: #303640;
-    --paper-card-border: #454c57;
+.dark-theme {
+    /* Global Colors */
+    --background-color: #0c0e12;
+    --primary-text: #ffffff;
+    --secondary-text: #e6e2df;
+    --muted-text: #aaa39e;
+    --accent-color: #f28c45;
+
+    --light-surface: #ffffff0d;
+    --card-surface: #ffffff12;
+
+    --navbar-background: #111318;
+
+    /* Research Papers */
+    --paper-card-background: #1a1c21;
+    --paper-card-border: #343238;
     --paper-card-text: #ffffff;
-    /* Added for the landing page */
-    --cta-surface: #ffffff1a;
-    --button-bg: #ffffff;
-    --button-text: #1D1D1D;
-    --indicator-active: #ffffff;
+
+    /* Landing Page */
+    --landing-bg: #0c0e12;
+    --landing-surface: #17191e;
+    --landing-surface-soft: #222329;
+
+    --landing-text: #ffffff;
+    --landing-muted: #b4aaa5;
+    --landing-accent: #f28c45;
+    --landing-line: #f28c4540;
+
+    --cta-surface: #211a15;
+
+    --button-bg: #f28c45;
+    --button-text: #0c0e12;
+
+    --indicator-active: #ffad70;
     --indicator-dot: #ffffff36;
-    --muted-link: #ffffff8f;
-    --highlight-color: #ffc863;
-    --divider-color: var(--primary-text);
+
+    --muted-link: #d1a17f;
+    --highlight-color: #ffad70;
+    --divider-color: #f28c4550;
     --explore-title-color: #ffffff;
 
-    /* Footer Theme Colors */
-    --footer-background: #23262d; 
-    --footer-bottom-background: #ffffff;
+    /* Footer */
+    --footer-background: #111318;
+    --footer-bottom-background: #1f232c58;
     --footer-text: #ffffff;
-    --footer-copyright: #23262d;
+    --footer-copyright: #ffffff;
 
-    /* page background color*/
-    --page-background: #2e323b; /* slightly lighter color than footer and navbar */
-    --navbar-background: #23262d; /* for navbar pages as well*/
+    /* Other Pages */
+    --page-background: #0c0e12;
+
+    /* Layout */
+    --landing-max: 1180px;
 }
 
-/* Light Theme */
+
+/* =========================
+   Light Theme
+========================= */
+
 .light-theme {
-    --background-color: #f7f7f7;
-    --primary-text: #1d1d1d;
-    --secondary-text: #393c42;
-    --muted-text: #b6b6b6;
-    --accent-color: #ffa500;
+    /* Global Colors */
+    --background-color: #f7f6f3;
+    --primary-text: #202124;
+    --secondary-text: #454545;
+    --muted-text: #77736f;
+    --accent-color: #e87532;
 
-    --light-surface: #77777717;
-    --card-surface: #1d1d1d08;
-    --navbar-background: #23262d; /* for navbar pages as well*/
-    --paper-card-background: #E8DDC8;
-    --paper-card-border: #DED1B9;
-    --paper-card-text: #1D1D1D;
-    /* Added for the landing page */
-    --cta-surface: #1d1d1d0d;
-    --button-bg: #1d1d1d;
+    --light-surface: #2021240d;
+    --card-surface: #20212408;
+
+    --navbar-background: #23262d;
+
+    /* Research Papers */
+    --paper-card-background: #fff0e5;
+    --paper-card-border: #e5ded8;
+    --paper-card-text: #202124;
+
+    /* Landing Page */
+    --landing-bg: #f7f6f3;
+    --landing-surface: #ffffff;
+    --landing-surface-soft: #eeece8;
+
+    --landing-text: #202124;
+    --landing-muted: #706d69;
+    --landing-accent: #e87532;
+    --landing-line: #e8753240;
+
+    --cta-surface: #fff0e5;
+
+    --button-bg: #e87532;
     --button-text: #ffffff;
-    --indicator-active: #1d1d1d;
-    --indicator-dot: #1d1d1d36;
-    --muted-link: #1d1d1d8f;
-    --highlight-color: #ffc863;
-    --divider-color: var(--primary-text);
-    --explore-title-color: #9E9D9D;
 
-    /* Footer Theme Colors */
+    --indicator-active: #e87532;
+    --indicator-dot: #20212436;
+
+    --muted-link: #b9683b;
+    --highlight-color: #f29a61;
+    --divider-color: #e8753250;
+    --explore-title-color: #d96827;
+
+    /* Footer */
     --footer-background: #ffffff;
     --footer-bottom-background: #23262d;
     --footer-text: #393c42;
     --footer-copyright: #cfcfcf;
 
-    --page-background: #f7f7f7; /* for pages as well*/
-    --navbar-background: #23262d; /* for navbar pages as well*/
+    /* Other Pages */
+    --page-background: #f7f6f3;
 
+    /* Layout */
+    --landing-max: 1180px;
 }

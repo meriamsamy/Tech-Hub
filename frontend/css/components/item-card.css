@@ -261,3 +261,16 @@
     text-transform: uppercase;
     letter-spacing: 1px;
 }
+/* ========================================
+   MODEL CARD BUTTONS
+======================================== */
+
+.item-card--model .item-card__footer .item-card__button {
+    flex: 1;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 12px;
+
+    white-space: nowrap;
+    text-align: center;
+}

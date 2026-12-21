@@ -3,26 +3,66 @@
     margin-bottom: 25px;
 }
 
-
 .search-box input {
-
     width: 100%;
-
     padding: 14px 20px;
 
     border-radius: 30px;
+    border: 1px solid var(--paper-card-border);
 
-    border: 1px solid #ccc;
+    background: var(--paper-card-background);
+    color: var(--primary-text);
 
-    font-size: 16px;
-
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
     outline: none;
 
+    transition: border-color 0.3s ease;
 }
 
+.search-box input::placeholder {
+    color: var(--muted-text);
+}
 
 .search-box input:focus {
+    border-color: var(--accent-color);
+}
 
-    border-color: #6c63ff;
+/* Filter Dropdowns - Theme Support */
 
+.filter-group label {
+    color: var(--secondary-text);
+    font-family: 'Manrope', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.filter-group select {
+    width: 100%;
+    min-height: 46px;
+    padding: 14px 20px;
+
+    background: var(--paper-card-background);
+    color: var(--primary-text);
+
+    border: 1px solid var(--paper-card-border);
+    border-radius: 30px;
+
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+
+    cursor: pointer;
+    outline: none;
+
+    transition: border-color 0.3s ease;
+}
+
+.filter-group select:hover,
+.filter-group select:focus {
+    border-color: var(--accent-color);
+}
+
+.filter-group select option {
+    background: var(--paper-card-background);
+    color: var(--primary-text);
 }

@@ -243,3 +243,60 @@ exports.removeSavedItem = async (req, res) => {
     });
   }
 };
+
+// ==========================================
+// GET Another User's Public Profile
+// ==========================================
+
+exports.getUserProfileById = async (req, res) => {
+
+    try {
+
+        const user = await User.findById(req.params.id)
+            .select("username bio role avatar createdAt");
+
+        if (!user) {
+
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+
+        }
+
+        res.status(200).json({
+
+            success: true,
+
+            data: {
+                id: user._id,
+                username: user.username,
+                bio: user.bio,
+                role: user.role,
+                avatar: user.avatar,
+                createdAt: user.createdAt
+            }
+
+        });
+
+    } catch (error) {
+
+        console.error("Get public profile error:", error);
+
+        if (error.name === "CastError") {
+
+            return res.status(400).json({
+                success: false,
+                message: "Invalid user ID"
+            });
+
+        }
+
+        res.status(500).json({
+            success: false,
+            message: "Failed to get user profile"
+        });
+
+    }
+
+};

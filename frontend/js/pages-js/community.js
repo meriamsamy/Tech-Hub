@@ -3,6 +3,7 @@
    - Fetch public lists from GET /api/lists
    - Category filtering (Models / Papers / Mixed)
    - Local search (title / description)
+   - Pagination (10 lists per page)
 ========================================= */
 
 const LISTS_API_URL = "http://localhost:5000/api/lists";
@@ -13,7 +14,17 @@ const searchInput = document.getElementById("community-search");
 const categorySelect = document.getElementById("community-category");
 const toolbar = document.getElementById("community-toolbar");
 
+const LISTS_PER_PAGE = 10;
+
 let allLists = [];
+let currentPage = 1;
+
+// Create pagination container dynamically.
+const paginationContainer = document.createElement("div");
+paginationContainer.className = "community-pagination";
+paginationContainer.id = "community-pagination";
+
+grid.insertAdjacentElement("afterend", paginationContainer);
 
 
 /* ---------- Navbar & Footer ---------- */
@@ -35,7 +46,7 @@ async function loadPageComponents() {
         document.getElementById("footer-container").innerHTML =
             await footer.text();
 
-        // Re-apply the saved theme
+        // Re-apply the saved theme.
         if (typeof applyTheme === "function") {
             applyTheme(localStorage.getItem("theme") || "dark");
         }
@@ -62,6 +73,7 @@ async function fetchLists() {
     `;
 
     countLabel.textContent = "";
+    paginationContainer.innerHTML = "";
 
     const params = new URLSearchParams();
 
@@ -93,6 +105,9 @@ async function fetchLists() {
         // Display public lists only.
         allLists = result.data.filter(isPublicList);
 
+        // Start from the first page after changing category.
+        currentPage = 1;
+
         displayLists();
 
     } catch (error) {
@@ -100,6 +115,7 @@ async function fetchLists() {
 
         allLists = [];
         countLabel.textContent = "";
+        paginationContainer.innerHTML = "";
 
         grid.innerHTML = `
             <p class="community-empty">
@@ -207,6 +223,7 @@ function displayLists() {
 
     grid.innerHTML = "";
 
+    // Display the total number of filtered lists.
     countLabel.textContent =
         `${lists.length} ${lists.length === 1 ? "list" : "lists"}`;
 
@@ -217,22 +234,106 @@ function displayLists() {
             </p>
         `;
 
+        paginationContainer.innerHTML = "";
+
         return;
     }
 
-    lists.forEach(list => {
+    // Calculate pagination.
+    const totalPages = Math.ceil(lists.length / LISTS_PER_PAGE);
+
+    // Make sure the current page is valid.
+    if (currentPage > totalPages) {
+        currentPage = totalPages;
+    }
+
+    const startIndex = (currentPage - 1) * LISTS_PER_PAGE;
+    const endIndex = startIndex + LISTS_PER_PAGE;
+
+    // Get only the lists for the current page.
+    const currentLists = lists.slice(startIndex, endIndex);
+
+    // Display current page lists.
+    currentLists.forEach(list => {
         grid.appendChild(createListCard(list));
     });
+
+    displayPagination(totalPages);
+}
+
+
+/* ---------- Pagination ---------- */
+
+function displayPagination(totalPages) {
+    paginationContainer.innerHTML = "";
+
+    // No need for pagination if there is only one page.
+    if (totalPages <= 1) {
+        return;
+    }
+
+    const previousButton = document.createElement("button");
+
+    previousButton.className = "pagination-btn";
+    previousButton.textContent = "Previous";
+    previousButton.type = "button";
+    previousButton.disabled = currentPage === 1;
+
+    previousButton.addEventListener("click", () => {
+        if (currentPage > 1) {
+            currentPage--;
+            displayLists();
+
+            grid.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    });
+
+    const pageInfo = document.createElement("span");
+
+    pageInfo.className = "pagination-info";
+    pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+
+    const nextButton = document.createElement("button");
+
+    nextButton.className = "pagination-btn";
+    nextButton.textContent = "Next";
+    nextButton.type = "button";
+    nextButton.disabled = currentPage === totalPages;
+
+    nextButton.addEventListener("click", () => {
+        if (currentPage < totalPages) {
+            currentPage++;
+            displayLists();
+
+            grid.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    });
+
+    paginationContainer.appendChild(previousButton);
+    paginationContainer.appendChild(pageInfo);
+    paginationContainer.appendChild(nextButton);
 }
 
 
 /* ---------- Events ---------- */
 
 // Filter by category.
-categorySelect.addEventListener("change", fetchLists);
+categorySelect.addEventListener("change", () => {
+    currentPage = 1;
+    fetchLists();
+});
 
 // Search locally without sending another request.
-searchInput.addEventListener("input", displayLists);
+searchInput.addEventListener("input", () => {
+    currentPage = 1;
+    displayLists();
+});
 
 // Prevent the toolbar form from refreshing the page.
 toolbar.addEventListener("submit", event => {

@@ -8,6 +8,10 @@ const router = express.Router();
 
 const public_fields = "username bio avatar role createdAt";
 
+const {
+    getUserProfileById
+} = require("../controllers/profileController");
+
 const RESET_PAGE_URL =
   process.env.RESET_PAGE_URL ||
   "http://localhost:3000/Tech-Hub-main/pages/resetpass.html";
@@ -256,5 +260,5 @@ router.post("/resetpass", async (req, res) => {
     res.status(500).json({ error: "Server error" });
   }
 });
-
+router.get("/:id", getUserProfileById);
 module.exports = router;
