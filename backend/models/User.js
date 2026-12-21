@@ -4,7 +4,7 @@ const savedItemSchema = new mongoose.Schema(
   {
     itemType: {
       type: String,
-      enum: ["Paper", "Model"],
+      enum: ["Paper", "Model", "List"],
       required: true,
     },
     externalId: {
@@ -42,7 +42,7 @@ const userSchema = new mongoose.Schema(
     resetToken: String,
     resetTokenExpires: Date,
 
-    // User's saved papers and AI models
+    // User's saved papers, AI models, and community lists
     savedItems: {
       type: [savedItemSchema],
       default: [],

@@ -459,6 +459,14 @@ function getPaperKey(paper) {
 
 }
 
+function getPaperTargetId(paper) {
+
+    if (!paper) return "";
+
+    return String(paper._id || getPaperKey(paper));
+
+}
+
 
 /* =========================================
    SORT PAPERS LOCALLY
@@ -466,41 +474,28 @@ function getPaperKey(paper) {
 
 function sortPapersLocally(papersToSort) {
 
-    const allReviews = JSON.parse(
-        localStorage.getItem("paperReviews")
-    ) || {};
-
     const sortedPapers = [...papersToSort];
 
-    if (currentSort === "rating") {
+    if (!window.TechHubReviews) return sortedPapers;
+
+    if (currentSort === "rating" || currentSort === "highest-rated") {
 
         sortedPapers.sort((a, b) => {
 
-            const reviewsA = allReviews[getPaperKey(a)] || [];
-            const reviewsB = allReviews[getPaperKey(b)] || [];
-
-            const ratingsA = reviewsA.filter(r => r.rating > 0);
-            const ratingsB = reviewsB.filter(r => r.rating > 0);
-
-            const averageA = ratingsA.length
-                ? ratingsA.reduce((sum, r) => sum + r.rating, 0) / ratingsA.length
-                : 0;
-
-            const averageB = ratingsB.length
-                ? ratingsB.reduce((sum, r) => sum + r.rating, 0) / ratingsB.length
-                : 0;
-
-            return averageB - averageA;
+            return (
+                window.TechHubReviews.getAverageRating("Paper", getPaperTargetId(b)) -
+                window.TechHubReviews.getAverageRating("Paper", getPaperTargetId(a))
+            );
         });
 
     } else if (currentSort === "reviews") {
 
         sortedPapers.sort((a, b) => {
 
-            const reviewsA = allReviews[getPaperKey(a)] || [];
-            const reviewsB = allReviews[getPaperKey(b)] || [];
-
-            return reviewsB.length - reviewsA.length;
+            return (
+                window.TechHubReviews.getReviewCount("Paper", getPaperTargetId(b)) -
+                window.TechHubReviews.getReviewCount("Paper", getPaperTargetId(a))
+            );
         });
 
     }
@@ -528,31 +523,15 @@ function displayPapers(papersToDisplay) {
 
     papersToDisplay.forEach(paper => {
 
-        const paperKey = getPaperKey(paper);
+        const paperTargetId = getPaperTargetId(paper);
 
-        // Get reviews for current paper
-        const allReviews = JSON.parse(
-            localStorage.getItem("paperReviews")
-        ) || {};
+        // Get rating summary from the shared reviews cache
+        const averageRating = window.TechHubReviews
+            ? window.TechHubReviews.getAverageRating("Paper", paperTargetId)
+            : 0;
 
-        const paperReviews = allReviews[paperKey] || [];
-
-        // Calculate average rating
-        const ratedReviews = paperReviews.filter(
-            review => review.rating > 0
-        );
-
-        const totalRating = ratedReviews.reduce(
-            (sum, review) => sum + review.rating,
-            0
-        );
-
-        const averageRating = ratedReviews.length > 0
-            ? (totalRating / ratedReviews.length).toFixed(1)
-            : null;
-
-        const ratingDisplay = ratedReviews.length > 0
-            ? `⭐ ${averageRating} (${ratedReviews.length} Ratings)`
+        const ratingDisplay = window.TechHubReviews
+            ? window.TechHubReviews.getRatingDisplay("Paper", paperTargetId)
             : "No ratings yet";
 
         // Create paper card
@@ -577,7 +556,7 @@ function displayPapers(papersToDisplay) {
 
         paperCard.dataset.type = "paper";
         paperCard.dataset.category = paper.categorySlug;
-        paperCard.dataset.rating = averageRating || "0";
+        paperCard.dataset.rating = averageRating ? averageRating.toFixed(1) : "0";
 
         // Create card structure
         paperCard.innerHTML = `
@@ -768,6 +747,9 @@ function displayPagination() {
 }
 
 
+let paperFeedback = null;
+
+
 /* =========================================
    CREATE PAPER DETAILS MODAL
 ========================================= */
@@ -795,35 +777,39 @@ function createPaperModal() {
 
                 <h2 class="paper-modal__title"></h2>
 
+                <p class="paper-modal__description"></p>
+
                 <p class="paper-modal__authors"></p>
 
-                <p class="paper-modal__description"></p>
+                <p class="paper-modal__meta"></p>
 
                 <div class="paper-modal__actions">
 
+                    <a
+                        class="item-card__button paper-modal__link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        Read Paper ↗
+                    </a>
+
+                    <a
+                        class="item-card__button paper-modal__openalex-link"
+                        href="#"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        View on OpenAlex ↗
+                    </a>
+
                     <button
+                        type="button"
                         class="item-card__button"
                         id="add-to-list-btn"
                     >
                         Add to List
                     </button>
-
-                    <button
-                        class="item-card__button"
-                        id="add-review-btn"
-                    >
-                        Add Review
-                    </button>
-
-                </div>
-
-                <div class="paper-modal__comments">
-
-                    <h3>Comments & Reviews</h3>
-
-                    <div id="review-form-container"></div>
-
-                    <div id="reviews-list"></div>
 
                 </div>
 
@@ -866,147 +852,23 @@ function createPaperModal() {
         });
 
 
-    /* SHOW REVIEW FORM */
+    /* SHARED RATING, REVIEWS & COMMENTS */
 
-    modal.querySelector("#add-review-btn")
-        .addEventListener("click", () => {
-
-            const formContainer = modal.querySelector(
-                "#review-form-container"
-            );
-
-            formContainer.innerHTML = `
-                <form class="review-form" id="paper-review-form">
-
-                    <h4 class="review-form__title">
-                        Write Your Review
-                    </h4>
-
-                    <div class="review-form__rating">
-
-                        <p>Your Rating</p>
-
-                        <div class="review-stars">
-
-                            <button type="button" class="review-star" data-rating="1">★</button>
-                            <button type="button" class="review-star" data-rating="2">★</button>
-                            <button type="button" class="review-star" data-rating="3">★</button>
-                            <button type="button" class="review-star" data-rating="4">★</button>
-                            <button type="button" class="review-star" data-rating="5">★</button>
-
-                        </div>
-
-                    </div>
-
-                    <div class="review-form__field">
-
-                        <label for="review-text">
-                            Your Review
-                        </label>
-
-                        <textarea
-                            id="review-text"
-                            placeholder="Share your thoughts about this paper..."
-                        ></textarea>
-
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="review-form__submit"
-                    >
-                        Submit Review
-                    </button>
-
-                </form>
-            `;
-
-
-            // Star Rating Interaction
-            let selectedRating = 0;
-
-            const stars = formContainer.querySelectorAll(
-                ".review-star"
-            );
-
-            stars.forEach(star => {
-
-                star.addEventListener("click", () => {
-
-                    selectedRating = Number(star.dataset.rating);
-
-                    stars.forEach(item => {
-
-                        const rating = Number(item.dataset.rating);
-
-                        item.classList.toggle(
-                            "active",
-                            rating <= selectedRating
-                        );
-
-                    });
-
-                });
-
-            });
-
-
-            // Submit Review
-            formContainer.querySelector("#paper-review-form")
-                .addEventListener("submit", event => {
-
-                    event.preventDefault();
-
-                    const reviewText = formContainer
-                        .querySelector("#review-text")
-                        .value.trim();
-
-                    if (selectedRating === 0 && !reviewText) {
-
-                        alert("Please add a rating or write a review!");
-
-                        return;
-
-                    }
-
-                    let allReviews = JSON.parse(
-                        localStorage.getItem("paperReviews")
-                    ) || {};
-
-                    const paperId = getPaperKey(currentPaper);
-
-                    if (!allReviews[paperId]) {
-                        allReviews[paperId] = [];
-                    }
-
-                    allReviews[paperId].push({
-
-                        rating: selectedRating,
-
-                        comment: reviewText,
-
-                        date: new Date().toLocaleDateString()
-
-                    });
-
-                    localStorage.setItem(
-                        "paperReviews",
-                        JSON.stringify(allReviews)
-                    );
-
-                    alert("Your review has been submitted!");
-
-                    formContainer.innerHTML = "";
-
-                    displayPapers(papers);
-
-                    displayReviews();
-
-                });
-
+    if (window.TechHubReviews) {
+        paperFeedback = window.TechHubReviews.createFeedbackSection({
+            targetType: "Paper",
+            mount: modal.querySelector(".paper-modal__body"),
+            onChange: () => {
+                displayPapers(sortPapersLocally(papers));
+            },
         });
+    } else {
+        console.error("Shared reviews module is not loaded.");
+    }
 
 }
+
+
 /* =========================================
    OPEN PAPER MODAL
 ========================================= */
@@ -1026,15 +888,47 @@ function openPaperModal(paper) {
     const modal = document.getElementById("paper-modal");
 
     modal.querySelector(".paper-modal__title").textContent =
-        paper.title;
+        paper.title || "";
+
+    // Keep the full, original paper description/abstract intact.
+    modal.querySelector(".paper-modal__description").textContent =
+        paper.description || "";
 
     modal.querySelector(".paper-modal__authors").textContent =
-        paper.authors;
+        paper.authors || "Unknown authors";
 
-    modal.querySelector(".paper-modal__description").textContent =
-        paper.description;
+    const metaParts = [
+        paper.category,
+        paper.source,
+        paper.year ? String(paper.year) : "",
+    ].filter(Boolean);
 
-    displayReviews();
+    modal.querySelector(".paper-modal__meta").textContent =
+        metaParts.join(" · ");
+
+    const readPaperLink = modal.querySelector(".paper-modal__link");
+
+    if (paper.url) {
+        readPaperLink.href = paper.url;
+        readPaperLink.style.display = "inline-flex";
+    } else {
+        readPaperLink.style.display = "none";
+    }
+
+    const openAlexLink = modal.querySelector(
+        ".paper-modal__openalex-link"
+    );
+
+    if (paper.openalexId) {
+        openAlexLink.href = `https://openalex.org/${paper.openalexId}`;
+        openAlexLink.style.display = "inline-flex";
+    } else {
+        openAlexLink.style.display = "none";
+    }
+
+    if (paperFeedback) {
+        paperFeedback.setTarget(getPaperTargetId(paper));
+    }
 
     modal.classList.add("active");
 
@@ -1053,106 +947,6 @@ function closePaperModal() {
         .classList.remove("active");
 
     document.body.classList.remove("modal-open");
-
-}
-
-
-/* =========================================
-   DISPLAY PAPER REVIEWS
-========================================= */
-
-function displayReviews() {
-
-    const reviewsList = document.getElementById("reviews-list");
-
-    const allReviews = JSON.parse(
-        localStorage.getItem("paperReviews")
-    ) || {};
-
-    const paperReviews = allReviews[
-        getPaperKey(currentPaper)
-    ] || [];
-
-    reviewsList.innerHTML = "";
-
-    if (paperReviews.length === 0) {
-
-        reviewsList.innerHTML = `
-            <p class="profile-empty">
-                No reviews yet. Be the first to review this paper!
-            </p>
-        `;
-
-        return;
-
-    }
-
-    paperReviews.forEach((review, index) => {
-
-        const reviewCard = document.createElement("div");
-
-        reviewCard.className = "review-card";
-
-        reviewCard.innerHTML = `
-            <div class="review-card__header">
-
-                <span class="review-card__stars"></span>
-
-                <span class="review-card__date"></span>
-
-            </div>
-
-            <p class="review-card__comment"></p>
-
-            <button class="review-card__delete">
-                Delete
-            </button>
-        `;
-
-        reviewCard.querySelector(".review-card__stars")
-            .textContent = review.rating
-                ? "★".repeat(review.rating) +
-                  "☆".repeat(5 - review.rating)
-                : "";
-
-        reviewCard.querySelector(".review-card__date")
-            .textContent = review.date;
-
-        const commentElement = reviewCard.querySelector(
-            ".review-card__comment"
-        );
-
-        if (review.comment) {
-            commentElement.textContent = review.comment;
-        } else {
-            commentElement.remove();
-        }
-
-        // Delete Review
-        reviewCard.querySelector(".review-card__delete")
-            .addEventListener("click", () => {
-
-                const updatedReviews = JSON.parse(
-                    localStorage.getItem("paperReviews")
-                ) || {};
-
-                updatedReviews[
-                    getPaperKey(currentPaper)
-                ].splice(index, 1);
-
-                localStorage.setItem(
-                    "paperReviews",
-                    JSON.stringify(updatedReviews)
-                );
-
-                displayReviews();
-                displayPapers(papers);
-
-            });
-
-        reviewsList.appendChild(reviewCard);
-
-    });
 
 }
 
@@ -1225,6 +1019,13 @@ async function initializePapersPage() {
     createPaperModal();
 
     initializePaperSearchAndSort();
+
+    // Load reviews before displaying papers so ratings are accurate
+    if (window.TechHubReviews) {
+        await window.TechHubReviews.fetchReviewsForType("Paper", {
+            force: true,
+        });
+    }
 
     // Load saved items before displaying papers
     await fetchSavedItems();

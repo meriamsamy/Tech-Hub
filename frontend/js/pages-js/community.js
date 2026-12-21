@@ -18,6 +18,7 @@ const LISTS_PER_PAGE = 10;
 
 let allLists = [];
 let currentPage = 1;
+let favoriteListIds = new Set();
 
 // Create pagination container dynamically.
 const paginationContainer = document.createElement("div");
@@ -62,6 +63,41 @@ async function loadPageComponents() {
 // The List schema uses visibility: "public" or "private".
 function isPublicList(list) {
     return list.visibility === "public";
+}
+
+
+/* ---------- Favorites ---------- */
+
+async function loadFavorites() {
+    if (!window.TechHubFavorites) {
+        favoriteListIds = new Set();
+        return;
+    }
+
+    try {
+        const items = await window.TechHubFavorites.fetchSavedItems();
+        favoriteListIds = window.TechHubFavorites.getSavedListIds(items);
+    } catch (error) {
+        console.error("Error loading favorites:", error);
+        favoriteListIds = new Set();
+    }
+}
+
+function syncFavoriteButtons() {
+    if (!window.TechHubFavorites) return;
+
+    document
+        .querySelectorAll(".community-favorite-btn")
+        .forEach(button => {
+            const listId = button.dataset.listId;
+
+            if (!listId) return;
+
+            window.TechHubFavorites.updateFavoriteButton(
+                button,
+                favoriteListIds.has(String(listId))
+            );
+        });
 }
 
 
@@ -165,9 +201,16 @@ function createListCard(list) {
                 Community List
             </span>
 
-            <a class="item-card__button list-link">
-                View List &rarr;
-            </a>
+            <div class="list-card__actions">
+                <button
+                    type="button"
+                    class="item-card__button community-favorite-btn"
+                ></button>
+
+                <a class="item-card__button list-link">
+                    View List &rarr;
+                </a>
+            </div>
         </div>
     `;
 
@@ -200,13 +243,71 @@ function createListCard(list) {
         event.stopPropagation();
     });
 
+    const favoriteButton = card.querySelector(".community-favorite-btn");
+    const listId = String(list._id);
+
+    favoriteButton.dataset.listId = listId;
+
+    if (window.TechHubFavorites) {
+        window.TechHubFavorites.updateFavoriteButton(
+            favoriteButton,
+            favoriteListIds.has(listId)
+        );
+    }
+
+    favoriteButton.addEventListener("click", async event => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!window.TechHubFavorites) return;
+
+        if (!window.TechHubFavorites.getToken()) {
+            alert("Please log in to add lists to your favorites.");
+            return;
+        }
+
+        const wasSaved = favoriteListIds.has(listId);
+        favoriteButton.disabled = true;
+
+        try {
+            await window.TechHubFavorites.toggleFavorite(listId, wasSaved);
+
+            if (wasSaved) {
+                favoriteListIds.delete(listId);
+            } else {
+                favoriteListIds.add(listId);
+            }
+
+            syncFavoriteButtons();
+        } catch (error) {
+            console.error("Error updating favorite:", error);
+
+            if (error && error.authRequired) {
+                alert("Please log in to add lists to your favorites.");
+            } else {
+                alert(
+                    (error && error.message) ||
+                        "Unable to update favorites. Please try again."
+                );
+            }
+        } finally {
+            window.TechHubFavorites.updateFavoriteButton(
+                favoriteButton,
+                favoriteListIds.has(listId)
+            );
+        }
+    });
+
     // Make the whole card clickable.
-    card.addEventListener("click", () => {
+    card.addEventListener("click", event => {
+        if (event.target.closest("button, a")) return;
         window.location.href = detailsUrl;
     });
 
     // Support keyboard navigation.
     card.addEventListener("keydown", event => {
+        if (event.target.closest("button, a")) return;
+
         if (event.key === "Enter") {
             window.location.href = detailsUrl;
         }
@@ -343,5 +444,9 @@ toolbar.addEventListener("submit", event => {
 
 /* ---------- Initialize ---------- */
 
-loadPageComponents();
-fetchLists();
+async function initializeCommunityPage() {
+    await Promise.all([loadPageComponents(), loadFavorites()]);
+    await fetchLists();
+}
+
+initializeCommunityPage();

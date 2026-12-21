@@ -321,23 +321,11 @@ let currentModel = null;
 // 3. DISPLAY MODELS
 // ======================================================
 
-function getModelRating(modelName) {
+function getModelRating(modelId) {
 
-    const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-    const reviews = allReviews[modelName] || [];
+    if (!window.TechHubReviews) return "No ratings yet";
 
-    const ratedReviews = reviews.filter(review => review.rating > 0);
-
-    if (ratedReviews.length === 0) {
-        return "No ratings yet";
-    }
-
-    const average = (
-        ratedReviews.reduce((sum, review) => sum + review.rating, 0) /
-        ratedReviews.length
-    ).toFixed(1);
-
-    return `⭐ ${average} / 5 (${ratedReviews.length} Ratings)`;
+    return window.TechHubReviews.getRatingDisplay("Model", String(modelId));
 }
 
 
@@ -437,7 +425,7 @@ function displayModels(modelsToDisplay) {
 
         // Display model rating
         modelCard.querySelector(".model-card-rating").textContent =
-            getModelRating(model.name);
+            getModelRating(model.id);
 
         // Saved Items Button
         const addToListButton = modelCard.querySelector(
@@ -576,21 +564,23 @@ async function loadSearchFilter() {
 }
 
 
-function getAverageRating(modelName) {
+function getAverageRating(modelId) {
 
-    const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-    const reviews = allReviews[modelName] || [];
+    if (!window.TechHubReviews) return 0;
 
-    const ratedReviews = reviews.filter(review => review.rating > 0);
-
-    if (ratedReviews.length === 0) {
-        return 0;
-    }
-
-    const total = ratedReviews.reduce((sum, review) => sum + review.rating, 0);
-
-    return total / ratedReviews.length;
+    return window.TechHubReviews.getAverageRating("Model", String(modelId));
 }
+
+
+function getReviewCount(modelId) {
+
+    if (!window.TechHubReviews) return 0;
+
+    return window.TechHubReviews.getReviewCount("Model", String(modelId));
+}
+
+
+let applyModelFilters = null;
 
 
 // ======================================================
@@ -663,7 +653,7 @@ function setupModelFilters() {
         // Rating Filter
         filteredModels = filteredModels.filter(model => {
             return selectedRating === 0 ||
-                getAverageRating(model.name) >= selectedRating;
+                getAverageRating(model.id) >= selectedRating;
         });
 
         // Sorting
@@ -673,19 +663,21 @@ function setupModelFilters() {
 
         if (selectedSort === "highest-rated" || selectedSort === "rating") {
             filteredModels.sort((a, b) => {
-                return getAverageRating(b.name) - getAverageRating(a.name);
+                return getAverageRating(b.id) - getAverageRating(a.id);
             });
         }
 
         if (selectedSort === "reviews") {
             filteredModels.sort((a, b) => {
-                return getReviewCount(b.name) - getReviewCount(a.name);
+                return getReviewCount(b.id) - getReviewCount(a.id);
             });
         }
 
         currentModelPage = 1;
         displayModels(filteredModels);
     }
+
+    applyModelFilters = filterModels;
 
     // Event Listeners
     searchInput.addEventListener("input", filterModels);
@@ -740,24 +732,6 @@ function createModelModal() {
 
                 </div>
 
-                <div class="model-modal__rating">
-                    <h3>Rating & Reviews</h3>
-
-                    <div class="model-rating-summary"></div>
-
-                    <button class="model-add-review">
-                        Add Review
-                    </button>
-
-                    <div class="model-reviews-list"></div>
-                </div>
-
-                <div class="model-modal__comments">
-                    <h3>Comments</h3>
-
-                    <div class="model-comments-list"></div>
-                </div>
-
             </div>
 
         </div>
@@ -794,194 +768,34 @@ function setupModelList() {
 
 
 // ======================================================
-// 8. REVIEW FORM
+// 8. SHARED REVIEWS & COMMENTS SECTION
 // ======================================================
 
-function createModelReviewForm() {
+let modelFeedback = null;
 
-    const ratingSection = document.querySelector(".model-modal__rating");
+function setupModelFeedback() {
 
-    const reviewForm = document.createElement("div");
-
-    reviewForm.className = "model-review-form";
-
-    reviewForm.innerHTML = `
-        <div class="model-review-stars">
-            ${[1, 2, 3, 4, 5].map(rating => `
-                <button type="button" class="model-review-star" data-rating="${rating}">
-                    ★
-                </button>
-            `).join("")}
-        </div>
-
-        <textarea
-            class="model-review-input"
-            placeholder="Write your review..."
-        ></textarea>
-
-        <button type="button" class="model-submit-review">
-            Submit Review
-        </button>
-    `;
-
-    ratingSection.appendChild(reviewForm);
-
-    reviewForm.style.display = "none";
-
-    ratingSection.querySelector(".model-add-review").addEventListener("click", () => {
-        reviewForm.style.display =
-            reviewForm.style.display === "none" ? "block" : "none";
-    });
-
-    let selectedRating = 0;
-
-    reviewForm.querySelectorAll(".model-review-star").forEach(star => {
-
-        star.addEventListener("click", () => {
-
-            selectedRating = Number(star.dataset.rating);
-
-            reviewForm.querySelectorAll(".model-review-star").forEach(item => {
-                item.classList.toggle(
-                    "active",
-                    Number(item.dataset.rating) <= selectedRating
-                );
-            });
-
-        });
-
-    });
-
-    reviewForm.querySelector(".model-submit-review").addEventListener("click", () => {
-
-        const comment = reviewForm.querySelector(".model-review-input").value.trim();
-
-        if (selectedRating === 0 && comment === "") {
-            alert("Please add a rating or a comment.");
-            return;
-        }
-
-        const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-
-        if (!allReviews[currentModel.name]) {
-            allReviews[currentModel.name] = [];
-        }
-
-        allReviews[currentModel.name].push({
-            rating: selectedRating,
-            comment: comment,
-            date: new Date().toLocaleDateString()
-        });
-
-        localStorage.setItem("modelReviews", JSON.stringify(allReviews));
-
-        displayModelReviews(currentModel);
-
-        reviewForm.querySelector(".model-review-input").value = "";
-        selectedRating = 0;
-
-        reviewForm.querySelectorAll(".model-review-star").forEach(star => {
-            star.classList.remove("active");
-        });
-
-        reviewForm.style.display = "none";
-
-    });
-
-}
-
-
-// ======================================================
-// 9. DISPLAY MODEL REVIEWS
-// ======================================================
-
-function displayModelReviews(model) {
-
-    const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-    const reviews = allReviews[model.name] || [];
-
-    const summary = document.querySelector(".model-rating-summary");
-    const reviewsList = document.querySelector(".model-reviews-list");
-    const commentsList = document.querySelector(".model-comments-list");
-
-    const ratedReviews = reviews.filter(review => review.rating > 0);
-
-    const averageRating = ratedReviews.length
-        ? (ratedReviews.reduce((sum, review) => sum + review.rating, 0) / ratedReviews.length).toFixed(1)
-        : "No ratings yet";
-
-    summary.textContent = ratedReviews.length
-        ? `⭐ ${averageRating} / 5 (${ratedReviews.length} Ratings)`
-        : "No ratings yet";
-
-    reviewsList.innerHTML = "";
-    commentsList.innerHTML = "";
-
-    reviews.forEach((review, index) => {
-
-        if (review.rating > 0) {
-
-            const reviewItem = document.createElement("div");
-
-            reviewItem.innerHTML = `
-                <p>⭐ ${review.rating} / 5 — ${review.date}</p>
-                <button class="model-delete-review" data-index="${index}">
-                    Delete
-                </button>
-            `;
-
-            reviewsList.appendChild(reviewItem);
-        }
-
-        if (review.comment) {
-
-            const commentItem = document.createElement("div");
-
-            commentItem.innerHTML = `
-                <p>${review.comment} — ${review.date}</p>
-                <button class="model-delete-review" data-index="${index}">
-                    Delete
-                </button>
-            `;
-
-            commentsList.appendChild(commentItem);
-        }
-
-    });
-
-    document.querySelectorAll(".model-delete-review").forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            const index = Number(button.dataset.index);
-
-            const confirmDelete = confirm("Are you sure you want to delete this review?");
-
-            if (!confirmDelete) return;
-
-            const allReviews = JSON.parse(localStorage.getItem("modelReviews")) || {};
-
-            allReviews[model.name].splice(index, 1);
-
-            localStorage.setItem("modelReviews", JSON.stringify(allReviews));
-
-            displayModelReviews(model);
-
-        });
-
-    });
-
-    if (reviews.length === 0) {
-        reviewsList.textContent = "No reviews yet.";
-        commentsList.textContent = "No comments yet.";
-
-        displayModels(models);
+    if (!window.TechHubReviews) {
+        console.error("Shared reviews module is not loaded.");
+        return;
     }
+
+    modelFeedback = window.TechHubReviews.createFeedbackSection({
+        targetType: "Model",
+        mount: document.querySelector(".model-modal__body"),
+        onChange: () => {
+            if (typeof applyModelFilters === "function") {
+                applyModelFilters();
+            } else {
+                displayModels(models);
+            }
+        },
+    });
 }
 
 
 // ======================================================
-// 10. OPEN MODEL DETAILS
+// 9. OPEN MODEL DETAILS
 // ======================================================
 
 function openModelModal(model) {
@@ -1003,7 +817,9 @@ function openModelModal(model) {
 
     modal.querySelector(".model-modal__link").href = model.url;
 
-    displayModelReviews(model);
+    if (modelFeedback) {
+        modelFeedback.setTarget(String(model.id));
+    }
 
     modal.classList.add("active");
 
@@ -1046,10 +862,17 @@ function setupModelModalEvents() {
 
 createModelModal();
 setupModelList();
-createModelReviewForm();
+setupModelFeedback();
 setupModelModalEvents();
 
 async function initializeModelsPage() {
+
+    // Load reviews before displaying model cards so ratings are accurate
+    if (window.TechHubReviews) {
+        await window.TechHubReviews.fetchReviewsForType("Model", {
+            force: true,
+        });
+    }
 
     // Load saved items before displaying models
     await fetchSavedItems();

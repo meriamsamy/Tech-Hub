@@ -1,11 +1,16 @@
 /* =========================================
    LIST DETAILS PAGE — one list from GET /api/lists/:id
    URL looks like: list-details.html?id=<list id>
-========================================= */
+   - Favorite toggle backed by /api/profile/saved-items
+   - Comments backed by /api/reviews (targetType "List")
+======================================== */
 
 const LIST_API_URL = "http://localhost:5000/api/lists";
 
 const container = document.getElementById("list-details");
+
+let favoriteListIds = new Set();
+let favoriteStatusTimer = null;
 
 
 /* ---------- Navbar & footer ---------- */
@@ -48,6 +53,21 @@ function isSafeUrl(url) {
     }
 }
 
+async function loadFavorites() {
+    if (!window.TechHubFavorites) {
+        favoriteListIds = new Set();
+        return;
+    }
+
+    try {
+        const items = await window.TechHubFavorites.fetchSavedItems();
+        favoriteListIds = window.TechHubFavorites.getSavedListIds(items);
+    } catch (error) {
+        console.error("Error loading favorites:", error);
+        favoriteListIds = new Set();
+    }
+}
+
 
 /* ---------- Render ---------- */
 
@@ -78,6 +98,113 @@ function createItemCard(item) {
     return card;
 }
 
+function setupFavoriteButton(list) {
+    const favoriteButton = container.querySelector(
+        ".list-details__favorite-btn"
+    );
+    const statusElement = container.querySelector(
+        ".list-details__favorite-status"
+    );
+
+    if (!favoriteButton || !statusElement) return;
+
+    if (list.visibility !== "public" || !window.TechHubFavorites) {
+        favoriteButton.hidden = true;
+
+        if (list.visibility !== "public") {
+            statusElement.textContent = "Only public lists can be favorited.";
+        }
+        return;
+    }
+
+    const listId = String(list._id);
+
+    function showFavoriteStatus(message) {
+        statusElement.textContent = message;
+
+        if (favoriteStatusTimer) {
+            clearTimeout(favoriteStatusTimer);
+        }
+
+        favoriteStatusTimer = setTimeout(() => {
+            statusElement.textContent = "";
+            favoriteStatusTimer = null;
+        }, 3500);
+    }
+
+    window.TechHubFavorites.updateFavoriteButton(
+        favoriteButton,
+        favoriteListIds.has(listId)
+    );
+
+    favoriteButton.addEventListener("click", async () => {
+        if (!window.TechHubFavorites.getToken()) {
+            alert("Please log in to add lists to your favorites.");
+            return;
+        }
+
+        const wasSaved = favoriteListIds.has(listId);
+        favoriteButton.disabled = true;
+
+        try {
+            await window.TechHubFavorites.toggleFavorite(listId, wasSaved);
+
+            if (wasSaved) {
+                favoriteListIds.delete(listId);
+            } else {
+                favoriteListIds.add(listId);
+            }
+
+            window.TechHubFavorites.updateFavoriteButton(
+                favoriteButton,
+                favoriteListIds.has(listId)
+            );
+            showFavoriteStatus(
+                wasSaved ? "Removed from favorites." : "Added to favorites."
+            );
+        } catch (error) {
+            console.error("Error updating favorite:", error);
+
+            if (error && error.authRequired) {
+                alert("Please log in to add lists to your favorites.");
+            } else {
+                const message =
+                    (error && error.message) ||
+                    "Unable to update favorites. Please try again.";
+                alert(message);
+                showFavoriteStatus("Unable to update favorites.");
+            }
+        } finally {
+            window.TechHubFavorites.updateFavoriteButton(
+                favoriteButton,
+                favoriteListIds.has(listId)
+            );
+        }
+    });
+}
+
+function setupComments(list) {
+    const commentsMount = container.querySelector("#list-comments-mount");
+
+    if (!commentsMount) return;
+
+    if (
+        window.TechHubReviews &&
+        typeof window.TechHubReviews.createCommentsSection === "function"
+    ) {
+        window.TechHubReviews.createCommentsSection({
+            targetType: "List",
+            targetId: list._id,
+            mount: commentsMount,
+            heading: "Comments",
+        });
+        return;
+    }
+
+    commentsMount.innerHTML =
+        '<p class="community-empty">Comments are unavailable right now.</p>';
+}
+
 function displayList(list) {
     document.title = `${list.title} | Tech Hub`;
 
@@ -88,11 +215,29 @@ function displayList(list) {
             <span class="list-details__tag"></span>
             <h1 class="list-details__title"></h1>
             <p class="list-details__description"></p>
-            <p class="list-details__meta"></p>
+
+            <div class="list-details__header-row">
+                <p class="list-details__meta"></p>
+
+                <div class="list-details__actions">
+                    <button
+                        type="button"
+                        class="item-card__button list-details__favorite-btn"
+                        aria-pressed="false"
+                    ></button>
+                    <span
+                        class="list-details__favorite-status"
+                        role="status"
+                        aria-live="polite"
+                    ></span>
+                </div>
+            </div>
         </div>
 
         <h2 class="list-details__items-title">Items in this list</h2>
         <div class="list-details__items"></div>
+
+        <div id="list-comments-mount"></div>
     `;
 
     container.querySelector(".list-details__tag").textContent = list.category;
@@ -106,10 +251,12 @@ function displayList(list) {
 
     if (items.length === 0) {
         itemsContainer.innerHTML = `<p class="community-empty">This list has no items yet.</p>`;
-        return;
+    } else {
+        items.forEach(item => itemsContainer.appendChild(createItemCard(item)));
     }
 
-    items.forEach(item => itemsContainer.appendChild(createItemCard(item)));
+    setupFavoriteButton(list);
+    setupComments(list);
 }
 
 
@@ -149,5 +296,12 @@ async function fetchList() {
     }
 }
 
-loadPageComponents();
-fetchList();
+
+/* ---------- Initialize ---------- */
+
+async function initializeListDetails() {
+    await Promise.all([loadPageComponents(), loadFavorites()]);
+    await fetchList();
+}
+
+initializeListDetails();

@@ -1,6 +1,19 @@
 const List = require("../models/List");
+const User = require("../models/User");
+const Review = require("../models/Review");
 const asyncHandler = require("../utils/asyncHandler");
 const ApiError = require("../utils/ApiError");
+
+async function removeListDependencies(listId) {
+    const id = String(listId);
+    await Promise.all([
+        User.updateMany(
+            {},
+            { $pull: { savedItems: { itemType: "List", externalId: id } } }
+        ),
+        Review.deleteMany({ targetType: "List", targetId: id }),
+    ]);
+}
 
 
 // GET all lists + filter
@@ -95,6 +108,7 @@ const deleteList = asyncHandler(async(req,res)=>{
         throw new ApiError(404,"List not found");
     }
 
+    await removeListDependencies(list._id);
 
     res.json({
         success:true,

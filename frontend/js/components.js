@@ -361,6 +361,7 @@ function logoutUser() {
     localStorage.removeItem("token");
     localStorage.removeItem("user_email");
     localStorage.removeItem("username");
+    localStorage.removeItem("userId");
 
     // Redirect to the home page.
     window.location.href = "index.html";

@@ -39,6 +39,9 @@ form.addEventListener("submit", async (event) => {
         // Save user information
         localStorage.setItem("user_email", data.user.email);
         localStorage.setItem("username", data.user.username);
+        if (data.user.id !== undefined && data.user.id !== null) {
+            localStorage.setItem("userId", String(data.user.id));
+        }
 
         // Redirect to profile page
         window.location.href = "profile.html";

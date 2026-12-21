@@ -516,3 +516,88 @@ body.modal-open {
     white-space: nowrap;
     text-align: center;
 }
+
+/* ========================================
+   PAPER DETAILS MODAL — ALIGNED WITH MODELS
+======================================== */
+
+.paper-modal__content {
+    padding: 35px;
+    background: var(--background-color);
+    color: var(--primary-text);
+    border: 1px solid var(--light-surface);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.paper-modal__body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    text-align: center;
+}
+
+.paper-modal__title {
+    margin: 0;
+    max-width: 100%;
+    color: var(--primary-text);
+    font-family: 'EB Garamond', serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.paper-modal__description {
+    margin: 0;
+    max-width: 100%;
+    color: var(--secondary-text);
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.paper-modal__authors,
+.paper-modal__meta {
+    margin: 0;
+    color: var(--secondary-text);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.paper-modal__actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    width: 100%;
+}
+
+.paper-modal__actions .item-card__button,
+.paper-modal__actions button {
+    min-width: 0;
+}
+
+@media (max-width: 480px) {
+    .paper-modal {
+        padding: 12px;
+    }
+
+    .paper-modal__content {
+        padding: 30px 20px;
+    }
+
+    .paper-modal__title {
+        font-size: 22px;
+    }
+
+    .paper-modal__actions {
+        flex-direction: column;
+    }
+
+    .paper-modal__actions .item-card__button,
+    .paper-modal__actions button {
+        width: 100%;
+    }
+}

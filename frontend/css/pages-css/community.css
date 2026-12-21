@@ -405,3 +405,87 @@
         font-size: 13px;
     }
 }
+
+/* =========================================
+   Community List Favorites + Details Actions
+========================================== */
+
+.item-card--list .item-card__footer {
+    flex-wrap: wrap;
+}
+
+.list-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.community-favorite-btn,
+.list-details__favorite-btn {
+    min-height: 42px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.community-favorite-btn.is-favorite,
+.list-details__favorite-btn.is-favorite {
+    border-color: var(--accent-color);
+    background: var(--cta-surface);
+    color: var(--accent-color);
+}
+
+.community-favorite-btn:disabled,
+.list-details__favorite-btn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+    transform: none;
+}
+
+.list-details__header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 16px;
+}
+
+.list-details__header-row .list-details__meta {
+    margin-top: 0;
+}
+
+.list-details__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+}
+
+.list-details__favorite-status {
+    min-height: 16px;
+    color: var(--muted-text);
+    font-size: 12px;
+    text-align: right;
+}
+
+#list-comments-mount {
+    margin-top: 48px;
+}
+
+@media (max-width: 600px) {
+    .list-card__actions {
+        width: 100%;
+        justify-content: flex-start;
+    }
+
+    .list-details__actions {
+        width: 100%;
+        align-items: flex-start;
+    }
+
+    .list-details__favorite-status {
+        text-align: left;
+    }
+}

@@ -55,6 +55,14 @@ const profileController = require('./controllers/profileController');
 const authMiddleware = require('./middleware/authMiddleware');
 
 // ---------------------------------------------------------------------------
+// Reviews and Comments (AI Models + Research Papers)
+// ---------------------------------------------------------------------------
+
+const reviewsRouter = require('./routes/reviews');
+
+app.use('/api/reviews', reviewsRouter);
+
+// ---------------------------------------------------------------------------
 // Member 1 — Research Papers (arXiv)
 // ---------------------------------------------------------------------------
 

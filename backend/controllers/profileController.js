@@ -1,4 +1,71 @@
+const mongoose = require("mongoose");
 const User = require("../models/User");
+const List = require("../models/List");
+
+const SAVED_ITEM_TYPES = ["Paper", "Model", "List"];
+const LIST_SOURCE = "Community";
+
+function toPlainSavedItem(item) {
+  if (!item) return item;
+  return typeof item.toObject === "function" ? item.toObject() : item;
+}
+
+// Lists live in MongoDB, so enrich saved list snapshots with their current
+// title, description, category, and item count. Existing Paper/Model saved
+// items are returned untouched.
+async function enrichSavedItemsWithLists(savedItems) {
+  const items = (Array.isArray(savedItems) ? savedItems : []).map(
+    toPlainSavedItem
+  );
+
+  const listIds = [
+    ...new Set(
+      items
+        .filter((item) => item.itemType === "List")
+        .map((item) => String(item.externalId || ""))
+        .filter((id) => mongoose.isValidObjectId(id))
+    ),
+  ];
+
+  const listsById = new Map();
+
+  if (listIds.length) {
+    const lists = await List.find({ _id: { $in: listIds } });
+
+    (lists || []).forEach((list) => {
+      if (list && list._id) {
+        listsById.set(String(list._id), list);
+      }
+    });
+  }
+
+  return items.map((item) => {
+    if (item.itemType !== "List") return item;
+
+    const list = listsById.get(String(item.externalId));
+    const listId = String(item.externalId || "");
+
+    if (!list) {
+      return {
+        ...item,
+        description: "This list is no longer available.",
+        category: "",
+        itemCount: 0,
+        unavailable: true,
+      };
+    }
+
+    return {
+      ...item,
+      title: list.title,
+      description: list.description,
+      category: list.category,
+      itemCount: Array.isArray(list.items) ? list.items.length : 0,
+      visibility: list.visibility,
+      url: `/pages/list-details.html?id=${encodeURIComponent(listId)}`,
+    };
+  });
+}
 
 // GET current user's profile
 exports.getMyProfile = async (req, res) => {
@@ -93,9 +160,48 @@ exports.getMySavedItems = async (req, res) => {
       });
     }
 
+    let items = await enrichSavedItemsWithLists(user.savedItems);
+    const { itemType, externalId } = req.query || {};
+
+    if (itemType !== undefined) {
+      if (typeof itemType !== "string" || !SAVED_ITEM_TYPES.includes(itemType)) {
+        return res.status(400).json({
+          success: false,
+          message: "itemType must be Paper, Model, or List.",
+        });
+      }
+
+      items = items.filter((item) => item.itemType === itemType);
+    }
+
+    if (externalId !== undefined) {
+      if (typeof externalId !== "string" || !externalId.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "externalId must be a non-empty string.",
+        });
+      }
+
+      const trimmedExternalId = externalId.trim();
+
+      if (
+        itemType === "List" &&
+        !mongoose.isValidObjectId(trimmedExternalId)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid list ID.",
+        });
+      }
+
+      items = items.filter(
+        (item) => String(item.externalId) === trimmedExternalId
+      );
+    }
+
     res.status(200).json({
       success: true,
-      data: user.savedItems,
+      data: items,
     });
   } catch (error) {
     console.error("Get saved items error:", error);
@@ -112,31 +218,84 @@ exports.addSavedItem = async (req, res) => {
     const { itemType, externalId, source, title, url } = req.body || {};
 
     if (
-      !["Paper", "Model"].includes(itemType) ||
-      typeof externalId !== "string" ||
-      !externalId.trim() ||
-      typeof source !== "string" ||
-      !source.trim() ||
-      typeof title !== "string" ||
-      !title.trim() ||
-      typeof url !== "string" ||
-      !url.trim()
+      typeof itemType !== "string" ||
+      !SAVED_ITEM_TYPES.includes(itemType)
     ) {
       return res.status(400).json({
         success: false,
-        message: "Valid item information is required",
+        message: "itemType must be Paper, Model, or List",
       });
     }
 
-    const item = {
-      itemType,
-      externalId: externalId.trim(),
-      source: source.trim(),
-      title: title.trim(),
-      url: url.trim(),
-    };
+    let item;
 
-    // Add only if this item is not already saved
+    if (itemType === "List") {
+      if (
+        typeof externalId !== "string" ||
+        !externalId.trim() ||
+        !mongoose.isValidObjectId(externalId.trim())
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "A valid list ID is required",
+        });
+      }
+
+      const list = await List.findById(externalId.trim());
+
+      if (!list) {
+        return res.status(404).json({
+          success: false,
+          message: "List not found",
+        });
+      }
+
+      if (list.visibility !== "public") {
+        return res.status(403).json({
+          success: false,
+          message: "Only public community lists can be added to favorites",
+        });
+      }
+
+      const listId = String(list._id || externalId.trim());
+
+      // Derive list metadata on the server; do not trust client-provided titles
+      // or URLs when saving a community list.
+      item = {
+        itemType: "List",
+        externalId: listId,
+        source: LIST_SOURCE,
+        title: list.title,
+        url: `/pages/list-details.html?id=${encodeURIComponent(listId)}`,
+      };
+    } else {
+      if (
+        typeof externalId !== "string" ||
+        !externalId.trim() ||
+        typeof source !== "string" ||
+        !source.trim() ||
+        typeof title !== "string" ||
+        !title.trim() ||
+        typeof url !== "string" ||
+        !url.trim()
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid item information is required",
+        });
+      }
+
+      item = {
+        itemType,
+        externalId: externalId.trim(),
+        source: source.trim(),
+        title: title.trim(),
+        url: url.trim(),
+      };
+    }
+
+    // Add only if this item is not already saved. The conditional single
+    // document update is atomic, so concurrent requests cannot duplicate it.
     const user = await User.findOneAndUpdate(
       {
         _id: req.user._id,
@@ -196,11 +355,10 @@ exports.removeSavedItem = async (req, res) => {
     const { itemType, externalId, source } = req.query;
 
     if (
-      !["Paper", "Model"].includes(itemType) ||
+      typeof itemType !== "string" ||
+      !SAVED_ITEM_TYPES.includes(itemType) ||
       typeof externalId !== "string" ||
-      !externalId.trim() ||
-      typeof source !== "string" ||
-      !source.trim()
+      !externalId.trim()
     ) {
       return res.status(400).json({
         success: false,
@@ -208,15 +366,38 @@ exports.removeSavedItem = async (req, res) => {
       });
     }
 
+    const pullFilter = {
+      itemType,
+      externalId: externalId.trim(),
+    };
+
+    if (itemType === "List") {
+      if (!mongoose.isValidObjectId(pullFilter.externalId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid list ID.",
+        });
+      }
+
+      if (typeof source === "string" && source.trim()) {
+        pullFilter.source = source.trim();
+      }
+    } else {
+      if (typeof source !== "string" || !source.trim()) {
+        return res.status(400).json({
+          success: false,
+          message: "Valid item information is required",
+        });
+      }
+
+      pullFilter.source = source.trim();
+    }
+
     const user = await User.findByIdAndUpdate(
       req.user._id,
       {
         $pull: {
-          savedItems: {
-            itemType,
-            externalId: externalId.trim(),
-            source: source.trim(),
-          },
+          savedItems: pullFilter,
         },
       },
       { new: true }

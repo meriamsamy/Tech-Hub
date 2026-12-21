@@ -12,6 +12,7 @@ const DEFAULT_AVATAR = new URL(
 
 let isOwnProfile = false;
 let savedItems = [];
+let savedItemsFilter = "All";
 let currentProfile = null;
 let userLists = [];
 
@@ -679,7 +680,7 @@ function openSettings() {
       <div>
         <strong>Saved Items</strong>
         <p>
-          Your saved AI models and research papers are stored
+          Your saved AI models, research papers, and community lists are stored
           separately from your custom collections.
         </p>
       </div>
@@ -814,8 +815,32 @@ function normalizeSavedItemsResponse(payload) {
   return [];
 }
 
+const SAVED_ITEM_FILTERS = [
+  { key: "All", label: "All", singular: "saved item", plural: "saved items" },
+  { key: "Model", label: "AI Models", singular: "AI model", plural: "AI models" },
+  { key: "Paper", label: "Research Papers", singular: "research paper", plural: "research papers" },
+  { key: "List", label: "Community Lists", singular: "community list", plural: "community lists" },
+];
+
+function normalizedSavedItemType(item) {
+  const type = String(item?.itemType || "").trim().toLowerCase();
+
+  if (type === "list") return "List";
+  if (type === "model") return "Model";
+  if (type === "paper") return "Paper";
+
+  return "";
+}
+
+function isSavedListItem(item) {
+  return normalizedSavedItemType(item) === "List";
+}
+
 function renderSavedItemsLoading() {
   const container = document.getElementById("saved-items");
+  const filters = document.getElementById("saved-items-filters");
+
+  if (filters) filters.innerHTML = "";
 
   if (container) {
     container.innerHTML =
@@ -825,6 +850,9 @@ function renderSavedItemsLoading() {
 
 function renderSavedItemsError(message) {
   const container = document.getElementById("saved-items");
+  const filters = document.getElementById("saved-items-filters");
+
+  if (filters) filters.innerHTML = "";
 
   if (!container) return;
 
@@ -901,12 +929,224 @@ async function loadMySavedItems() {
 // Render Saved Items
 // ==========================================
 
+function renderSavedItemsFilters() {
+  const filterContainer = document.getElementById("saved-items-filters");
+
+  if (!filterContainer) return;
+
+  if (savedItems.length === 0) {
+    filterContainer.innerHTML = "";
+    return;
+  }
+
+  const counts = {
+    All: savedItems.length,
+    Model: 0,
+    Paper: 0,
+    List: 0,
+  };
+
+  savedItems.forEach((item) => {
+    const type = normalizedSavedItemType(item);
+
+    if (type && Object.prototype.hasOwnProperty.call(counts, type)) {
+      counts[type] += 1;
+    }
+  });
+
+  filterContainer.innerHTML = SAVED_ITEM_FILTERS.map((filter) => {
+    const isActive = savedItemsFilter === filter.key;
+
+    return `
+      <button
+        type="button"
+        class="saved-items-filter ${isActive ? "is-active" : ""}"
+        role="tab"
+        aria-selected="${isActive ? "true" : "false"}"
+        data-saved-filter="${filter.key}"
+      >
+        <span>${escapeHTML(filter.label)}</span>
+        <span class="saved-items-filter__count">${counts[filter.key] || 0}</span>
+      </button>
+    `;
+  }).join("");
+
+  filterContainer
+    .querySelectorAll("[data-saved-filter]")
+    .forEach((button) => {
+      button.addEventListener("click", () => {
+        savedItemsFilter = button.dataset.savedFilter || "All";
+        renderSavedItems();
+      });
+    });
+}
+
+function renderSavedListCard(item, index) {
+  const listId = String(item.externalId || "");
+  const title = getListItemName(item);
+  const description = getListItemDescription(item);
+  const category = item.category || "Mixed";
+  const source = item.source || "Community";
+  const numericCount = Number(item.itemCount);
+  const itemCount = Number.isFinite(numericCount) ? numericCount : 0;
+  const countLabel = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
+  const unavailable = Boolean(item.unavailable) || !listId;
+  const url =
+    getListItemUrl(item) ||
+    (listId
+      ? new URL(
+          `list-details.html?id=${encodeURIComponent(listId)}`,
+          document.baseURI
+        ).href
+      : "");
+
+  return `
+    <article
+      class="collection-card saved-item-card saved-item-card--list"
+      data-item-type="List"
+      data-list-id="${escapeHTML(listId)}"
+    >
+      <div class="collection-card__main">
+        <div class="collection-card__content">
+          <div class="collection-card__meta">
+            <span class="collection-card__category">
+              Community List
+            </span>
+
+            <span class="collection-number">
+              ${escapeHTML(category)}
+            </span>
+
+            <span class="collection-number">
+              ${escapeHTML(source)}
+            </span>
+          </div>
+
+          <h3>
+            ${
+              url && !unavailable
+                ? `<a
+                    class="saved-list-card__title-link"
+                    href="${escapeHTML(url)}"
+                  >${escapeHTML(title)}</a>`
+                : escapeHTML(title)
+            }
+          </h3>
+
+          <p class="collection-description saved-list-card__description">
+            ${escapeHTML(description)}
+          </p>
+
+          <p class="saved-list-card__meta">
+            ${escapeHTML(countLabel)}
+          </p>
+        </div>
+      </div>
+
+      <div class="collection-card__footer">
+        <span class="collection-card__count">
+          ${
+            unavailable
+              ? "List unavailable"
+              : `Saved List ${String(index + 1).padStart(2, "0")}`
+          }
+        </span>
+
+        <div class="collection-card__actions">
+          ${
+            url && !unavailable
+              ? `<a
+                  href="${escapeHTML(url)}"
+                  class="text-link collection-card__view"
+                >View List ↗</a>`
+              : `<span class="collection-card__view">No link available</span>`
+          }
+
+          <button
+            type="button"
+            class="text-link collection-card__view saved-item-card__remove"
+            data-remove-list-favorite="${escapeHTML(listId)}"
+          >
+            Remove from Favorites
+          </button>
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+async function removeSavedListFromProfile(listId, button) {
+  if (!listId) return;
+
+  if (!getAuthToken()) {
+    alert("Please log in to manage your favorites.");
+    return;
+  }
+
+  const originalText = button ? button.textContent : "";
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Removing...";
+  }
+
+  try {
+    const params = new URLSearchParams({
+      itemType: "List",
+      externalId: String(listId),
+    });
+
+    const response = await fetch(
+      `${SAVED_ITEMS_ENDPOINT}?${params.toString()}`,
+      {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      }
+    );
+
+    const payload = await parseResponse(response);
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+
+    if (!response.ok || payload.success === false) {
+      throw new Error(
+        getErrorMessage(payload, "Failed to remove list from favorites.")
+      );
+    }
+
+    savedItems = savedItems.filter(
+      (item) =>
+        !(
+          isSavedListItem(item) &&
+          String(item.externalId) === String(listId)
+        )
+    );
+
+    renderSavedItems();
+  } catch (error) {
+    console.error("Failed to remove list from favorites:", error);
+    alert(
+      error.message || "Failed to remove list from favorites. Please try again."
+    );
+
+    if (button && button.isConnected) {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
+  }
+}
+
 function renderSavedItems() {
   const container = document.getElementById("saved-items");
 
   const countElement = document.getElementById("saved-items-count");
 
   if (!container) return;
+
+  renderSavedItemsFilters();
 
   if (countElement) {
     countElement.textContent =
@@ -922,7 +1162,7 @@ function renderSavedItems() {
         <h3>No saved items yet</h3>
 
         <p>
-          AI models and research papers you bookmark
+          AI models, research papers, and community lists you bookmark
           will appear here.
         </p>
 
@@ -932,7 +1172,38 @@ function renderSavedItems() {
     return;
   }
 
-  container.innerHTML = savedItems.map((item, index) => {
+  const activeFilter =
+    SAVED_ITEM_FILTERS.find((filter) => filter.key === savedItemsFilter) ||
+    SAVED_ITEM_FILTERS[0];
+
+  const filteredItems =
+    savedItemsFilter === "All"
+      ? savedItems
+      : savedItems.filter(
+          (item) => normalizedSavedItemType(item) === savedItemsFilter
+        );
+
+  if (filteredItems.length === 0) {
+    container.innerHTML = `
+      <div class="profile-empty">
+
+        <h3>No saved ${escapeHTML(activeFilter.plural)} yet</h3>
+
+        <p>
+          Items you save in this category will appear here.
+        </p>
+
+      </div>
+    `;
+
+    return;
+  }
+
+  container.innerHTML = filteredItems.map((item, index) => {
+    if (isSavedListItem(item)) {
+      return renderSavedListCard(item, index);
+    }
+
     const title = getListItemName(item);
 
     const type =
@@ -1004,6 +1275,19 @@ function renderSavedItems() {
       </article>
     `;
   }).join("");
+
+  container
+    .querySelectorAll("[data-remove-list-favorite]")
+    .forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removeSavedListFromProfile(
+          button.dataset.removeListFavorite,
+          button
+        );
+      });
+    });
 }
 
 // ==========================================
@@ -1053,6 +1337,7 @@ function renderAuthRequired() {
 
   userLists = [];
   savedItems = [];
+  savedItemsFilter = "All";
 
   const nameElement = document.getElementById("user-name");
 
@@ -1069,6 +1354,12 @@ function renderAuthRequired() {
   const listsContainer = document.getElementById("user-lists");
 
   const savedItemsContainer = document.getElementById("saved-items");
+
+  const savedItemsFilters = document.getElementById("saved-items-filters");
+
+  if (savedItemsFilters) {
+    savedItemsFilters.innerHTML = "";
+  }
 
   if (nameElement) {
     nameElement.textContent = "Guest";
@@ -1123,8 +1414,8 @@ function renderAuthRequired() {
         <h3>No saved items available</h3>
 
         <p>
-          Please log in to view your saved AI models
-          and research papers.
+          Please log in to view your saved AI models,
+          research papers, and community lists.
         </p>
 
       </div>
