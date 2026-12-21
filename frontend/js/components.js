@@ -47,6 +47,25 @@ function formatDate(value) {
     });
 }
 
+// =====================================================
+// Scroll To Top
+// =====================================================
+
+function initScrollToTop() {
+
+    const scrollToTopBtn = document.getElementById("scroll-down-btn");
+
+    if (!scrollToTopBtn) return;
+
+    scrollToTopBtn.addEventListener("click", () => {
+
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth"
+        });
+
+    });
+}
 
 // =====================================================
 // Latest Cards Functions
@@ -749,6 +768,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     initLatestNavigation();
 
     initFaqAccordion();
+    initScrollToTop();
 
 
     // Load latest content from the backend (landing page only).

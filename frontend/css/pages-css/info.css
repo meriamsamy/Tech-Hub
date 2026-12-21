@@ -56,3 +56,25 @@ body {
     left: 50%;
     transform: translateX(-50%);
 }
+/* Team Social Links */
+.team-card__links a,
+.team-card__links a:visited {
+    color: var(--accent-color, #E9A23B);
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+.team-card__links a:hover {
+    color: #ffbd59;
+    text-decoration: underline;
+}
+
+.team-project-link a,
+.team-project-link a:visited {
+    color: var(--accent-color, #E9A23B);
+    text-decoration: none;
+}
+
+.team-project-link a:hover {
+    color: #ffbd59;
+}
