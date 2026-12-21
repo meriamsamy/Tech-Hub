@@ -39,6 +39,15 @@ html {
 
 /* Removed orange line under navbar */
 
+/* Keep the Landing navbar transparent and overlaying the Hero. */
+.landing-page #navbar-container {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 0;
+    background: transparent;
+}
+
 .landing-page .section-shell {
     width: min(var(--landing-max), calc(100% - 64px));
     margin-inline: auto;

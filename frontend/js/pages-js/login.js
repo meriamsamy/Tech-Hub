@@ -40,6 +40,11 @@ form.addEventListener("submit", async (event) => {
             localStorage.setItem("userId", String(data.user.id));
         }
 
+        // Update Navbar immediately (no manual refresh needed on next page)
+        if (window.TechHubNavbar && typeof window.TechHubNavbar.authChanged === "function") {
+            window.TechHubNavbar.authChanged();
+        }
+
         // Redirect to profile page
         window.location.href = "profile.html";
 

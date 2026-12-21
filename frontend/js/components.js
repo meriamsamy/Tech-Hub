@@ -260,6 +260,9 @@ async function loadComponent(containerId, componentPath) {
     const container = document.getElementById(containerId);
 
     if (!container) return;
+    // If another loader (navbar.js) already filled this container, skip.
+    if (container.querySelector(".header-wrapper") || container.querySelector(".footer")) return;
+    if (container.dataset.navbarLoaded === "true" || container.dataset.navbarLoading === "true") return;
 
     try {
 
@@ -672,20 +675,26 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
     // Load Navbar and Footer.
-    await Promise.all([
+    // Navbar is handled by navbar.js when present; keep footer loading here.
+    if (window.TechHubNavbar) {
+        await window.TechHubNavbar.ready.catch(() => {});
+    } else {
+        await loadComponent("navbar-container", "../components/navbar.html");
+    }
 
-        loadComponent(
-            "navbar-container",
-            "../components/navbar.html"
-        ),
-
-        loadComponent(
-            "footer-container",
-            "../components/footer.html"
-        )
-    ]);
+    // Support both footer container ids used across pages.
+    if (document.getElementById("footer-container")) {
+        await loadComponent("footer-container", "../components/footer.html");
+    } else if (document.getElementById("footer")) {
+        await loadComponent("footer", "../components/footer.html");
+    }
     // Update Navbar and Landing Page according to authentication state.
-    updateAuthUI();
+    // navbar.js also handles this; this is a safe fallback.
+    if (!window.TechHubNavbar) {
+        updateAuthUI();
+    } else {
+        window.TechHubNavbar.refresh();
+    }
 
     // Apply the saved theme to the newly loaded Navbar and Footer icons.
     if (typeof applyTheme === "function") {
@@ -742,9 +751,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     initFaqAccordion();
 
 
-    // Load latest content from the backend.
-    loadLatestPaper();
-
-    loadLatestModel();
+    // Load latest content from the backend (landing page only).
+    if (document.getElementById("latest-paper-title") || document.getElementById("latest-model-title")) {
+        loadLatestPaper();
+        loadLatestModel();
+    }
 
 });

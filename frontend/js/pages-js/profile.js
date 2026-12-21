@@ -290,49 +290,31 @@ function fixComponentPaths(container) {
   });
 }
 
+// ==========================================
+// Load Footer Component
+// Navbar is handled by navbar.js
+// ==========================================
+
 async function loadPageComponents() {
-  const pageShell = document.querySelector(".page-shell");
+    const footerContainer = document.getElementById("footer-container");
 
-  let headerContainer = document.getElementById("header");
-  let footerContainer = document.getElementById("footer-container");
+    if (footerContainer) {
+        await loadComponent(
+            footerContainer,
+            "../components/footer.html",
+            "Footer"
+        );
+    }
 
-  if (!headerContainer && pageShell) {
-    headerContainer = document.createElement("div");
-    headerContainer.id = "header";
+    const savedTheme = localStorage.getItem("theme") || "dark";
 
-    pageShell.prepend(headerContainer);
-  }
+    if (typeof applyTheme === "function") {
+        applyTheme(savedTheme);
+    }
 
-  if (!footerContainer && pageShell) {
-    footerContainer = document.createElement("div");
-    footerContainer.id = "footer-container";
-
-    pageShell.appendChild(footerContainer);
-  }
-
-  await Promise.all([
-    loadComponent(
-      headerContainer,
-      "../components/navbar.html",
-      "Navbar"
-    ),
-
-    loadComponent(
-      footerContainer,
-      "../components/footer.html",
-      "Footer"
-    ),
-  ]);
-
-  const savedTheme = localStorage.getItem("theme") || "dark";
-
-  if (typeof applyTheme === "function") {
-    applyTheme(savedTheme);
-  }
-
-  if (typeof updateThemeIcons === "function") {
-    updateThemeIcons(savedTheme);
-  }
+    if (typeof updateThemeIcons === "function") {
+        updateThemeIcons(savedTheme);
+    }
 }
 
 // ==========================================
