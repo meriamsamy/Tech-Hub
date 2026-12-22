@@ -15,7 +15,7 @@ form.addEventListener("submit", async (event) => {
  
     const token = new URLSearchParams(window.location.search).get("token");
     try {
-        const res = await fetch("/api/users/resetpass", {
+        const res = await fetch("http://localhost:5000/api/users/resetpass", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ token, password: pass }),

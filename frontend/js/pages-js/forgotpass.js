@@ -11,7 +11,7 @@ form.addEventListener("submit", async (event) => {
     message.textContent = "";
     email_error.textContent = "";
     try {
-        const res = await fetch("/api/users/forgotpass", {
+        const res = await fetch("http://localhost:5000/api/users/forgotpass", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email }),
