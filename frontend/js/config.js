@@ -13,8 +13,7 @@
   var hostname = window.location.hostname;
   var isLocalhost = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "";
 
-  // TODO: Replace with your actual Vercel backend URL (no trailing slash before /api).
-  var PRODUCTION_API_BASE = "https://YOUR-VERCEL-PROJECT.vercel.app/api";
+  var PRODUCTION_API_BASE = "https://tech-hub-bice-phi.vercel.app/api";
 
   var apiBaseUrl = isLocalhost ? "http://localhost:5000/api" : PRODUCTION_API_BASE;
   var apiOrigin = apiBaseUrl.replace(/\/api\/?$/, "");
