@@ -24,6 +24,7 @@ const PAPERS_PER_PAGE = 10;
 let currentSearchQuery = "";
 let currentCategory = "all";
 let currentSort = "default";
+let currentRatingMin = 0;
 let totalPages = 1;
 
 
@@ -372,6 +373,62 @@ async function loadSearchFilter() {
    FETCH PAPERS FROM BACKEND
 ========================================= */
 
+function isRatingSortActive() {
+    return currentSort === "rating" ||
+        currentSort === "highest-rated" ||
+        currentSort === "lowest-rated" ||
+        currentSort === "reviews";
+}
+
+function isClientSidePaperProcessingActive() {
+    return currentRatingMin > 0 || isRatingSortActive();
+}
+
+async function fetchAllPapersForCurrentQuery() {
+    const selectedCategories = currentCategory === "all"
+        ? "all"
+        : (filterCategoryMapping[currentCategory] || []).join(",");
+
+    const baseParams = new URLSearchParams({
+        category: selectedCategories,
+        page: "1",
+        limit: "50",
+        sortOrder: "descending"
+    });
+
+    if (currentSearchQuery.trim()) {
+        baseParams.set("q", currentSearchQuery.trim());
+    }
+
+    // Keep backend ordering for default/newest relevance/date; rating sort is applied client-side.
+    if (currentSort === "newest" || currentSort === "default") {
+        baseParams.set("sortBy", "submittedDate");
+    }
+
+    const allPapers = [];
+    let page = 1;
+    let total = 1;
+
+    while (page <= total) {
+        baseParams.set("page", String(page));
+        const response = await fetch(`${PAPERS_API_URL}?${baseParams.toString()}`);
+        if (!response.ok) {
+            throw new Error(`Failed to fetch papers. Status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        if (!result.success || !Array.isArray(result.data)) {
+            throw new Error("Invalid API response");
+        }
+
+        allPapers.push(...result.data.map(mapApiPaper));
+        total = Math.max(1, Number(result.pagination?.totalPages) || 1);
+        page += 1;
+    }
+
+    return allPapers;
+}
+
 async function fetchPapers(page = 1) {
 
     papersList.innerHTML = `
@@ -384,23 +441,37 @@ async function fetchPapers(page = 1) {
         ? "all"
         : (filterCategoryMapping[currentCategory] || []).join(",");
 
-    const params = new URLSearchParams({
-        category: selectedCategories,
-        page: String(page),
-        limit: String(PAPERS_PER_PAGE),
-        sortOrder: "descending"
-    });
-
-    if (currentSearchQuery.trim()) {
-        params.set("q", currentSearchQuery.trim());
-    }
-
-    // Newest is handled by the backend.
-    if (currentSort === "newest") {
-        params.set("sortBy", "submittedDate");
-    }
-
     try {
+        // Rating filter/sort needs the full matching result set so we don't only
+        // filter/sort the currently loaded server page.
+        if (isClientSidePaperProcessingActive()) {
+            const allMatchingPapers = await fetchAllPapersForCurrentQuery();
+            papers = allMatchingPapers;
+
+            const processed = sortPapersLocally(applyPaperRatingFilter(allMatchingPapers));
+            totalPages = Math.max(1, Math.ceil(processed.length / PAPERS_PER_PAGE));
+            currentPage = Math.min(Math.max(1, page), totalPages);
+
+            displayPapers(processed.slice((currentPage - 1) * PAPERS_PER_PAGE, currentPage * PAPERS_PER_PAGE));
+            displayPagination(processed.length);
+            return;
+        }
+
+        const params = new URLSearchParams({
+            category: selectedCategories,
+            page: String(page),
+            limit: String(PAPERS_PER_PAGE),
+            sortOrder: "descending"
+        });
+
+        if (currentSearchQuery.trim()) {
+            params.set("q", currentSearchQuery.trim());
+        }
+
+        // Newest is handled by the backend.
+        if (currentSort === "newest") {
+            params.set("sortBy", "submittedDate");
+        }
 
         const response = await fetch(
             `${PAPERS_API_URL}?${params.toString()}`
@@ -429,7 +500,7 @@ async function fetchPapers(page = 1) {
         const sortedPapers = sortPapersLocally(papers);
 
         displayPapers(sortedPapers);
-        displayPagination();
+        displayPagination(result.pagination.totalResults);
 
     } catch (error) {
 
@@ -469,8 +540,39 @@ function getPaperTargetId(paper) {
 
 
 /* =========================================
-   SORT PAPERS LOCALLY
+   RATING FILTER + SORT (client-side, using TechHubReviews)
 ========================================= */
+
+function getPaperAverageRating(paper) {
+    if (!window.TechHubReviews) return 0;
+    return window.TechHubReviews.getAverageRating("Paper", getPaperTargetId(paper));
+}
+
+function getPaperReviewCount(paper) {
+    if (!window.TechHubReviews) return 0;
+    return window.TechHubReviews.getReviewCount("Paper", getPaperTargetId(paper));
+}
+
+function getPaperRatedReviewCount(paper) {
+    if (!window.TechHubReviews) return 0;
+    // Average is based on reviews with rating > 0; use review count only as a secondary signal.
+    // We infer "has rating" from average > 0 or display containing a rating.
+    return getPaperAverageRating(paper) > 0 ? 1 : 0;
+}
+
+function hasPaperRating(paper) {
+    return getPaperAverageRating(paper) > 0;
+}
+
+function applyPaperRatingFilter(papersToFilter) {
+    if (currentRatingMin <= 0) return [...papersToFilter];
+
+    return papersToFilter.filter((paper) => {
+        const avg = getPaperAverageRating(paper);
+        // Papers with no ratings (avg 0) must not pass a minimum-rating filter.
+        return hasPaperRating(paper) && avg >= currentRatingMin;
+    });
+}
 
 function sortPapersLocally(papersToSort) {
 
@@ -478,24 +580,46 @@ function sortPapersLocally(papersToSort) {
 
     if (!window.TechHubReviews) return sortedPapers;
 
+    const byNewest = (a, b) => {
+        const da = new Date(a.publishedDate || a.year || 0).getTime() || 0;
+        const db = new Date(b.publishedDate || b.year || 0).getTime() || 0;
+        return db - da;
+    };
+
     if (currentSort === "rating" || currentSort === "highest-rated") {
 
         sortedPapers.sort((a, b) => {
+            const aHas = hasPaperRating(a);
+            const bHas = hasPaperRating(b);
+            if (aHas !== bHas) return aHas ? -1 : 1; // unrated last
+            const diff = getPaperAverageRating(b) - getPaperAverageRating(a);
+            if (diff !== 0) return diff;
+            const reviewDiff = getPaperReviewCount(b) - getPaperReviewCount(a);
+            if (reviewDiff !== 0) return reviewDiff;
+            return byNewest(a, b);
+        });
 
-            return (
-                window.TechHubReviews.getAverageRating("Paper", getPaperTargetId(b)) -
-                window.TechHubReviews.getAverageRating("Paper", getPaperTargetId(a))
-            );
+    } else if (currentSort === "lowest-rated") {
+
+        sortedPapers.sort((a, b) => {
+            const aHas = hasPaperRating(a);
+            const bHas = hasPaperRating(b);
+            if (aHas !== bHas) return aHas ? -1 : 1; // unrated last (not treated as 0)
+            const diff = getPaperAverageRating(a) - getPaperAverageRating(b);
+            if (diff !== 0) return diff;
+            const reviewDiff = getPaperReviewCount(a) - getPaperReviewCount(b);
+            if (reviewDiff !== 0) return reviewDiff;
+            return byNewest(a, b);
         });
 
     } else if (currentSort === "reviews") {
 
         sortedPapers.sort((a, b) => {
-
-            return (
-                window.TechHubReviews.getReviewCount("Paper", getPaperTargetId(b)) -
-                window.TechHubReviews.getReviewCount("Paper", getPaperTargetId(a))
-            );
+            const diff = getPaperReviewCount(b) - getPaperReviewCount(a);
+            if (diff !== 0) return diff;
+            const avgDiff = getPaperAverageRating(b) - getPaperAverageRating(a);
+            if (avgDiff !== 0) return avgDiff;
+            return byNewest(a, b);
         });
 
     }
@@ -701,13 +825,17 @@ function displayPapers(papersToDisplay) {
    DISPLAY PAGINATION
 ========================================= */
 
-function displayPagination() {
+function displayPagination(totalResults) {
 
     paginationContainer.innerHTML = "";
 
     if (totalPages <= 1) {
         return;
     }
+
+    const countText = typeof totalResults === "number"
+        ? ` (${totalResults} results)`
+        : "";
 
     paginationContainer.innerHTML = `
         <button
@@ -719,7 +847,7 @@ function displayPagination() {
         </button>
 
         <span class="pagination-info">
-            Page ${currentPage} of ${totalPages}
+            Page ${currentPage} of ${totalPages}${countText}
         </span>
 
         <button
@@ -859,7 +987,16 @@ function createPaperModal() {
             targetType: "Paper",
             mount: modal.querySelector(".paper-modal__body"),
             onChange: () => {
-                displayPapers(sortPapersLocally(papers));
+                // Re-apply current rating filter/sort without an extra API request.
+                if (isClientSidePaperProcessingActive()) {
+                    const processed = sortPapersLocally(applyPaperRatingFilter(papers));
+                    totalPages = Math.max(1, Math.ceil(processed.length / PAPERS_PER_PAGE));
+                    currentPage = Math.min(Math.max(1, currentPage), totalPages);
+                    displayPapers(processed.slice((currentPage - 1) * PAPERS_PER_PAGE, currentPage * PAPERS_PER_PAGE));
+                    displayPagination(processed.length);
+                } else {
+                    displayPapers(sortPapersLocally(papers));
+                }
             },
         });
     } else {
@@ -960,8 +1097,22 @@ function initializePaperSearchAndSort() {
     const searchInput = document.getElementById("searchInput");
     const sortFilter = document.getElementById("sortFilter");
     const categoryFilter = document.getElementById("categoryFilter");
+    const ratingFilter = document.getElementById("ratingFilter");
 
     let searchDebounceTimer;
+
+    // Add Lowest Rated option for Papers (shared component only has Highest Rated).
+    if (sortFilter && !sortFilter.querySelector('option[value="lowest-rated"]')) {
+        const opt = document.createElement("option");
+        opt.value = "lowest-rated";
+        opt.textContent = "Lowest Rated";
+        const highest = sortFilter.querySelector('option[value="rating"]');
+        if (highest && highest.nextSibling) {
+            highest.parentNode.insertBefore(opt, highest.nextSibling);
+        } else {
+            sortFilter.appendChild(opt);
+        }
+    }
 
     // Backend search
     if (searchInput) {
@@ -989,17 +1140,23 @@ function initializePaperSearchAndSort() {
         });
     }
 
+    // Rating filtering (uses review averages from TechHubReviews)
+    if (ratingFilter) {
+        ratingFilter.addEventListener("change", () => {
+            currentRatingMin = Number(ratingFilter.value) || 0;
+            fetchPapers(1);
+        });
+    }
+
     // Sorting
     if (sortFilter) {
         sortFilter.addEventListener("change", () => {
 
             currentSort = sortFilter.value;
 
-            if (currentSort === "default" || currentSort === "newest") {
-                fetchPapers(1);
-            } else {
-                displayPapers(sortPapersLocally(papers));
-            }
+            // Rating/reviews sorting and rating filtering need the full matching
+            // result set, so fetchPapers handles both modes.
+            fetchPapers(1);
 
         });
     }
