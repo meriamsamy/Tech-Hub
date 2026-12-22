@@ -1360,7 +1360,7 @@ function renderSavedListCard(item, index) {
               ? `<a
                   href="${escapeHTML(url)}"
                   class="text-link collection-card__view"
-                >View List â†—</a>`
+                >View List &#8599;</a>`
               : `<span class="collection-card__view">No link available</span>`
           }
 
@@ -1437,6 +1437,75 @@ async function removeSavedListFromProfile(listId, button) {
     if (button && button.isConnected) {
       button.disabled = false;
       button.textContent = originalText;
+    }
+  }
+}
+
+async function removeSavedItemFromProfile(item, button) {
+  const itemType = String(item?.itemType || "");
+  const externalId = String(item?.externalId || "");
+  const source = String(item?.source || "");
+
+  if (!itemType || !externalId || !source) return;
+
+  if (!getAuthToken()) {
+    alert("Please log in to manage your saved items.");
+    return;
+  }
+
+  const originalText = button ? button.textContent : "";
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Removing...";
+  }
+
+  try {
+    const params = new URLSearchParams({
+      itemType,
+      externalId,
+      source,
+    });
+
+    const response = await fetch(
+      `${SAVED_ITEMS_ENDPOINT}?${params.toString()}`,
+      {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      }
+    );
+
+    const payload = await parseResponse(response);
+
+    if (response.status === 401) {
+      handleUnauthorized();
+      return;
+    }
+
+    if (!response.ok || payload.success === false) {
+      throw new Error(
+        getErrorMessage(payload, "Failed to remove saved item.")
+      );
+    }
+
+    savedItems = savedItems.filter(
+      (saved) =>
+        !(
+          String(saved.itemType) === itemType &&
+          String(saved.externalId) === externalId &&
+          String(saved.source) === source
+        )
+    );
+
+    renderSavedItems();
+  } catch (error) {
+    console.error("Failed to remove saved item:", error);
+    alert(error.message || "Failed to remove saved item. Please try again.");
+
+    // Keep the item visible if removal fails.
+    if (button && button.isConnected) {
+      button.disabled = false;
+      button.textContent = originalText || "Remove from Saved Items";
     }
   }
 }
@@ -1563,11 +1632,26 @@ function renderSavedItems() {
                     rel="noopener noreferrer"
                     class="text-link collection-card__view"
                   >
-                    Open Item â†—
+                    Open Item &#8599;
                   </a>`
                 : `<span class="collection-card__view">
                     No link available
                   </span>`
+            }
+
+            ${
+              (normalizedSavedItemType(item) === "Model" || normalizedSavedItemType(item) === "Paper")
+                ? `<button
+                    type="button"
+                    class="text-link collection-card__view saved-item-card__remove"
+                    data-remove-saved-item="true"
+                    data-item-type="${escapeHTML(normalizedSavedItemType(item))}"
+                    data-external-id="${escapeHTML(String(item.externalId || ""))}"
+                    data-source="${escapeHTML(String(item.source || ""))}"
+                  >
+                    Remove from Saved Items
+                  </button>`
+                : ""
             }
 
           </div>
@@ -1586,6 +1670,23 @@ function renderSavedItems() {
         event.stopPropagation();
         removeSavedListFromProfile(
           button.dataset.removeListFavorite,
+          button
+        );
+      });
+    });
+
+  container
+    .querySelectorAll("[data-remove-saved-item]")
+    .forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        removeSavedItemFromProfile(
+          {
+            itemType: button.dataset.itemType || "",
+            externalId: button.dataset.externalId || "",
+            source: button.dataset.source || "",
+          },
           button
         );
       });
@@ -2290,7 +2391,7 @@ function renderMyLists() {
               data-action="view-list"
               data-list-id="${escapeHTML(id)}"
             >
-              View List â†—
+              View List &#8599;
             </button>
 
             <button
@@ -2435,7 +2536,7 @@ function displayListDetails(list) {
                 rel="noopener noreferrer"
                 class="text-link saved-item__link"
               >
-                Open item â†—
+                Open item &#8599;
               </a>`
             : ""
         }

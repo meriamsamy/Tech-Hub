@@ -589,7 +589,7 @@ function displayPapers(papersToDisplay) {
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        Read Paper ↗
+                        Read Paper &#8599;
                     </a>
 
                     <a
@@ -598,7 +598,7 @@ function displayPapers(papersToDisplay) {
                         rel="noopener noreferrer"
                         hidden
                     >
-                        View on OpenAlex ↗
+                        View on OpenAlex &#8599;
                     </a>
 
                     <button
@@ -791,7 +791,7 @@ function createPaperModal() {
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        Read Paper ↗
+                        Read Paper &#8599;
                     </a>
 
                     <a
@@ -800,7 +800,7 @@ function createPaperModal() {
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        View on OpenAlex ↗
+                        View on OpenAlex &#8599;
                     </a>
 
                     <button

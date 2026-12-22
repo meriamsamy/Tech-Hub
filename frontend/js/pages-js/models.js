@@ -643,7 +643,7 @@ function displayModels(modelsToDisplay) {
                     rel="noopener noreferrer"
                     class="item-card__button"
                 >
-                    View Model ↗
+                    View Model &#8599;
                 </a>
 
                 <button class="item-card__button model-card-add-to-list">
@@ -1063,7 +1063,7 @@ function createModelModal() {
                         target="_blank"
                         rel="noopener noreferrer"
                     >
-                        View Model ↗
+                        View Model &#8599;
                     </a>
 
                     <button class="item-card__button model-add-to-list">
