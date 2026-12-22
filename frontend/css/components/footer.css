@@ -34,7 +34,7 @@
   width: 8.49%;
   height: 19.20%;
   top: 24.64%;
-  left: 5.35%;
+  left: 7.50%;
   font-family: "Playfair Display SC-Regular", Helvetica;
   font-weight: 400;
   color: var(--footer-text);
@@ -49,7 +49,7 @@
   width: 42.81%;
   height: 9.78%;
   top: 79.71%;
-  left: 5.35%;
+  left: 8.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   color: var(--footer-copyright);
@@ -80,7 +80,7 @@
   width: 3.36%;
   height: 7.97%;
   top: 13.77%;
-  left: 24.54%;
+  left: 32.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
@@ -93,7 +93,7 @@
   width: 4.89%;
   height: 7.97%;
   top: 30.43%;
-  left: 24.54%;
+  left: 32.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
@@ -106,7 +106,7 @@
   width: 5.20%;
   height: 7.97%;
   top: 47.10%;
-  left: 24.54%;
+  left: 32.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
@@ -116,7 +116,7 @@
 
 .footer-profile-link {
   width: 6.42%;
-  left: 37.00%;
+  left: 50.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   position: absolute;
@@ -132,7 +132,7 @@
   width: 7.65%;
   height: 7.97%;
   top: 47.10%;
-  left: 37.00%;
+  left: 50.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
@@ -152,23 +152,45 @@
 
 .footer-contact-info-heading {
   width: 7.49%;
-  left: 51.45%;
+  left: 71.45%;
   position: absolute;
   height: 7.97%;
   top: 13.77%;
 }
 
-.footer-phone-number {
+.footer-github {
   position: absolute;
-  width: 6.42%;
+  width: max-content;
+  white-space: nowrap;
   height: 7.97%;
   top: 30.43%;
-  left: 52.98%;
+  left: 72.98%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
   letter-spacing: 0;
   line-height: normal;
+}
+.footer-github,
+.footer-github:visited {
+  color: var(--primary-text);
+  text-decoration: none;
+  transition: color 0.3s ease;
+}
+
+.footer-github:hover {
+  color: var(--accent-color);
+}
+
+.footer-github::before {
+  content: "";
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: var(--footer-text);
+  left: -15px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .footer-about-us-link {
@@ -176,7 +198,7 @@
   width: 5.58%;
   height: 7.97%;
   top: 30.43%;
-  left: 37.00%;
+  left: 50.00%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
@@ -189,7 +211,7 @@
   width: 9.71%;
   height: 7.97%;
   top: 47.10%;
-  left: 52.98%;
+  left: 72.98%;
   font-family: "Manrope-Regular", Helvetica;
   font-weight: 400;
   font-size: 16px;
@@ -247,7 +269,7 @@
 .footer-location-icon-wrapper {
   position: absolute;
   top: 134px;
-  left: 672px;
+  left: 935px;
   width: 12px;
   height: 12px;
   display: flex;
@@ -295,13 +317,13 @@
 .footer-nav-bullet-1,
 .footer-nav-bullet-4,
 .footer-nav-bullet-7 {
-  left: 302px;
+  left: 402px;
 }
 
 .footer-nav-bullet-2,
 .footer-nav-bullet-5,
 .footer-nav-bullet-8 {
-  left: 465px;
+  left: 630px;
 }
 
 .footer-nav-bullet-3,
@@ -364,3 +386,4 @@
 .footer-email-link:hover {
   opacity: 0.7;
 }
+
