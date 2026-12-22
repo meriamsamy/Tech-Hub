@@ -8,7 +8,7 @@
 (function (global) {
     "use strict";
 
-    const API_BASE = "http://localhost:5000/api";
+    const API_BASE = window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api";
     const SAVED_ITEMS_URL = `${API_BASE}/profile/saved-items`;
 
     function getToken() {

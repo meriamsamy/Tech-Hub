@@ -6,7 +6,7 @@
    - Pagination (10 lists per page)
 ========================================= */
 
-const LISTS_API_URL = "http://localhost:5000/api/lists";
+const LISTS_API_URL = (window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api") + "/lists";
 
 const grid = document.getElementById("community-grid");
 const countLabel = document.getElementById("community-count");

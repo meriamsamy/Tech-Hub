@@ -8,8 +8,8 @@
 (function (global) {
     "use strict";
 
-    const API_BASE = "http://localhost:5000/api";
-    const API_ORIGIN = "http://localhost:5000";
+    const API_BASE = window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api";
+    const API_ORIGIN = window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_ORIGIN : "http://localhost:5000";
     const REVIEWS_URL = `${API_BASE}/reviews`;
     const DEFAULT_AVATAR = "/assets/img/coolglassesedited.jpeg";
 

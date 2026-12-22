@@ -7,10 +7,9 @@ const USERS_PER_PAGE = 10;
 let allUsers = [];
 let currentPage = 1;
 
-const API_BASE_URL =
-    window.location.port === "5500"
-        ? "http://localhost:5000"
-        : window.location.origin;
+const API_BASE_URL = window.TECHHUB_CONFIG
+    ? window.TECHHUB_CONFIG.API_ORIGIN
+    : (window.location.port === "5500" ? "http://localhost:5000" : window.location.origin);
 
 function getAuthToken() {
     return localStorage.getItem("token") || localStorage.getItem("authToken") || localStorage.getItem("accessToken");

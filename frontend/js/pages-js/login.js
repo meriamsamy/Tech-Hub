@@ -12,7 +12,7 @@ form.addEventListener("submit", async (event) => {
     mismatch_error.textContent = "";
 
     try {
-        const res = await fetch("http://localhost:5000/api/users/login", {
+        const res = await fetch((window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api") + "/users/login", {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

@@ -4,7 +4,7 @@
 // Latest Paper & Latest Model Cards
 // =====================================================
 
-const API_BASE = "http://localhost:5000/api";
+const API_BASE = window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api";
 
 // Only these two lines should change if the models endpoint ends up different.
 const LATEST_PAPER_URL = `${API_BASE}/papers?category=all&page=1&limit=1&sortBy=submittedDate&sortOrder=descending`;

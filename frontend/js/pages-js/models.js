@@ -84,7 +84,7 @@ loadPageComponents();
 // SAVED ITEMS - BACKEND INTEGRATION
 // ======================================================
 
-const SAVED_ITEMS_API_URL = "http://localhost:5000/api/profile/saved-items";
+const SAVED_ITEMS_API_URL = (window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api") + "/profile/saved-items";
 
 let savedItems = [];
 
@@ -301,7 +301,7 @@ async function fetchModels() {
         });
 
         const response = await fetch(
-            `http://localhost:5000/api/models?${params.toString()}`
+            `${window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api"}/models?${params.toString()}`
         );
 
         if (!response.ok) {
@@ -351,7 +351,7 @@ async function loadMoreModels() {
         });
 
         const response = await fetch(
-            `http://localhost:5000/api/models?${params.toString()}`
+            `${window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api"}/models?${params.toString()}`
         );
 
         if (!response.ok) {
@@ -1259,7 +1259,7 @@ function renderModelModal(model, { loading = false, error = "" } = {}) {
 }
 
 async function fetchModelDetails(modelId) {
-    const response = await fetch(`http://localhost:5000/api/models/details?modelId=${encodeURIComponent(modelId)}`);
+    const response = await fetch(`${window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api"}/models/details?modelId=${encodeURIComponent(modelId)}`);
     const result = await response.json().catch(() => ({}));
     if (!response.ok || result.success === false) {
         throw new Error(result.message || "Failed to load model details.");

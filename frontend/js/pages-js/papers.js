@@ -2,8 +2,8 @@
    CONFIGURATION
 ========================================= */
 
-const PAPERS_API_URL = "http://localhost:5000/api/papers";
-const SAVED_ITEMS_API_URL = "http://localhost:5000/api/profile/saved-items";
+const PAPERS_API_URL = (window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api") + "/papers";
+const SAVED_ITEMS_API_URL = (window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api") + "/profile/saved-items";
 
 let papers = [];
 let savedItems = [];

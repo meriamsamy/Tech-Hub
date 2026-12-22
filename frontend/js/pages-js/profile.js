@@ -1,4 +1,4 @@
-﻿const API_BASE_URL = "http://localhost:5000/api";
+﻿const API_BASE_URL = window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api";
 
 const PROFILE_ENDPOINT = `${API_BASE_URL}/profile`;
 const MY_LISTS_ENDPOINT = `${API_BASE_URL}/profile/lists`;

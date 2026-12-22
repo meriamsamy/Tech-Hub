@@ -26,7 +26,32 @@ const {
 
 const app = express();
 
-app.use(cors());
+const corsOptions = {
+  origin(origin, callback) {
+    // Allow non-browser requests (no Origin header) such as curl/server-to-server.
+    if (!origin) return callback(null, true);
+
+    const configuredOrigins = config.corsOrigins;
+    const isLocalhostOrigin =
+      /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+    if (configuredOrigins.length > 0) {
+      if (configuredOrigins.includes(origin) || (config.env !== 'production' && isLocalhostOrigin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    }
+
+    // No CORS_ORIGIN configured: keep local development easy; restrict in production.
+    if (config.env !== 'production' || isLocalhostOrigin) {
+      return callback(null, true);
+    }
+
+    return callback(null, false);
+  },
+};
+
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // ---------------------------------------------------------------------------
@@ -181,9 +206,7 @@ async function start() {
 
       startPaperSyncScheduler();
     } catch (err) {
-      console.error(
-        `[db] Could not connect to MongoDB at ${config.mongoUri}: ${err.message}`
-      );
+      console.error(`[db] Could not connect to MongoDB: ${err.message}`);
 
       console.error(
         '[db] Start MongoDB, or set SKIP_DB=true in .env to run without it (papers only).'
@@ -193,10 +216,8 @@ async function start() {
     }
   }
 
-  app.listen(config.port, () => {
-    console.log(
-      `[server] Tech Hub running at http://localhost:${config.port}`
-    );
+  app.listen(config.port, '0.0.0.0', () => {
+    console.log(`[server] Tech Hub running on port ${config.port}`);
   });
 }
 

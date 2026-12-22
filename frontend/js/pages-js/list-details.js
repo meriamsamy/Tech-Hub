@@ -5,7 +5,7 @@
    - Comments backed by /api/reviews (targetType "List")
 ======================================== */
 
-const LIST_API_URL = "http://localhost:5000/api/lists";
+const LIST_API_URL = (window.TECHHUB_CONFIG ? window.TECHHUB_CONFIG.API_BASE_URL : "http://localhost:5000/api") + "/lists";
 
 const container = document.getElementById("list-details");
 

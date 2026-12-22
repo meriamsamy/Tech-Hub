@@ -25,6 +25,9 @@ module.exports = {
   // Development convenience: lets the server start without MongoDB so that
   // database-free endpoints (e.g. /api/papers) can be worked on in isolation.
   skipDb: process.env.SKIP_DB === 'true',
+  // Comma-separated list of allowed frontend origins (e.g. Cloudflare Pages URL).
+  // Localhost is allowed in development for convenience.
+  corsOrigins: toList(process.env.CORS_ORIGIN, ''),
 
   // ---- Member 1: arXiv Research Papers ----
   arxiv: {
