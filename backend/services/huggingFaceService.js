@@ -382,7 +382,21 @@ function extractModelCardImages(readme, modelId, revision) {
         continue;
       }
 
-      normalizedImages.push(imageUrl.toString());
+      const normalized = imageUrl.toString();
+      const lower = normalized.toLowerCase();
+
+      // Skip common non-content badges/icons that add noise to galleries.
+      const isBadge =
+        lower.includes('img.shields.io') ||
+        lower.includes('shields.io/badge') ||
+        lower.includes('/badge.svg') ||
+        lower.includes('badgen.net');
+
+      if (isBadge) {
+        continue;
+      }
+
+      normalizedImages.push(normalized);
 
     } catch {
       continue;
@@ -455,55 +469,56 @@ function extractDescriptionFromReadme(readme) {
 
 async function fetchModelCard(modelId, revision = 'main') {
   const encodedId = encodeModelId(modelId);
-
   const encodedRevision = encodeURIComponent(revision);
 
-  const url =
-    `https://huggingface.co/${encodedId}/raw/${encodedRevision}/README.md`;
+  // Some repos use README.md, others README.mdx/case variants.
+  const candidates = [
+    `https://huggingface.co/${encodedId}/raw/${encodedRevision}/README.md`,
+    `https://huggingface.co/${encodedId}/raw/${encodedRevision}/README.mdx`,
+  ];
 
-  const controller = new AbortController();
+  for (const url of candidates) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), config.huggingFace.timeoutMs);
 
-  const timeout = setTimeout(
-    () => controller.abort(),
-    config.huggingFace.timeoutMs
-  );
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          Accept: 'text/plain, text/markdown, */*',
+        },
+      });
 
-  try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'text/plain',
-      },
-    });
+      // Missing README is normal; try next candidate.
+      if (response.status === 404) {
+        continue;
+      }
 
-    // Some models don't have README.md.
-    // This should not prevent model details from loading.
+      // For other non-ok responses (rate limit/upstream), do not fail the whole
+      // model details request; README is optional enrichment.
+      if (!response.ok) {
+        return null;
+      }
 
-    if (!response.ok) {
-      return null;
-    }
+      const readme = await response.text();
+      if (!readme || !readme.trim()) {
+        continue;
+      }
 
-    const readme = await response.text();
-
-    return {
-      readme,
-      images: extractModelCardImages(
+      return {
         readme,
-        modelId,
-        revision
-      ),
-      description: extractDescriptionFromReadme(readme),
-    };
-
-  } catch {
-    // README is optional.
-    // Keep the model available even if README fetching fails.
-
-    return null;
-
-  } finally {
-    clearTimeout(timeout);
+        images: extractModelCardImages(readme, modelId, revision),
+        description: extractDescriptionFromReadme(readme),
+      };
+    } catch {
+      // README is optional. Keep model details available if README fetch fails.
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
   }
+
+  return null;
 }
 
 // ==========================================
@@ -513,21 +528,39 @@ async function fetchModelCard(modelId, revision = 'main') {
 function normalizeModel(model, modelCard = null) {
   const cardData = model.cardData || {};
 
-  const cardImages = modelCard?.images || [];
+  const cardImages = Array.isArray(modelCard?.images) ? modelCard.images : [];
 
   const thumbnail =
-    cardData.thumbnail ||
-    '';
+    typeof cardData.thumbnail === 'string' ? cardData.thumbnail.trim() : '';
 
+  // Prefer explicit thumbnail, then first image extracted from README.
   const image =
     thumbnail ||
     cardImages[0] ||
     '';
 
-  const description =
-    cardData.description ||
-    modelCard?.description ||
-    '';
+  // Build a de-duplicated image list. Keep thumbnail first when available.
+  const images = [];
+  const seen = new Set();
+  const addImage = (value) => {
+    if (typeof value !== 'string') return;
+    const v = value.trim();
+    if (!v || seen.has(v)) return;
+    seen.add(v);
+    images.push(v);
+  };
+
+  addImage(thumbnail);
+  cardImages.forEach(addImage);
+
+  const cardDescription =
+    typeof cardData.description === 'string' ? cardData.description.trim() : '';
+
+  const readmeDescription =
+    typeof modelCard?.description === 'string' ? modelCard.description.trim() : '';
+
+  // Use real HF data only (card metadata or README-derived text). No fake fallback.
+  const description = cardDescription || readmeDescription || '';
 
   return {
     id: model.id,
@@ -561,7 +594,7 @@ function normalizeModel(model, modelCard = null) {
 
     image,
 
-    images: cardImages,
+    images,
 
     modelCardUrl:
       `https://huggingface.co/${model.id}`,
@@ -600,40 +633,18 @@ async function getModelById(modelId) {
   }
 
   // Get model information
-
   const model = await fetchModelById(modelId);
 
-  // Get README using model commit SHA when available
-
+  // Get README using model commit SHA when available (more stable than "main")
   const revision = model.sha || 'main';
+  const modelCard = await fetchModelCard(modelId, revision);
 
-  const modelCard = await fetchModelCard(
-    modelId,
-    revision
-  );
-
-  // Normalize all model data
-
-  const normalizedModel = normalizeModel(
-    model,
-    modelCard
-  );
-
-  // Keep the thumbnail as the first image if it exists
-
-  if (
-    normalizedModel.image &&
-    !normalizedModel.images.includes(normalizedModel.image)
-  ) {
-    normalizedModel.images.unshift(
-      normalizedModel.image
-    );
-  }
+  // Normalize all model data (includes thumbnail/image de-duplication)
+  const normalizedModel = normalizeModel(model, modelCard);
 
   modelDetailsCache.set(modelId, {
     data: normalizedModel,
-    expiresAt:
-      Date.now() + config.huggingFace.cacheTtlMs,
+    expiresAt: Date.now() + config.huggingFace.cacheTtlMs,
   });
 
   return normalizedModel;
