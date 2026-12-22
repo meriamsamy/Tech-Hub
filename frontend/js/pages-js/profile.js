@@ -992,38 +992,14 @@ function openSettings() {
 
     <h2 class="profile-modal__title">Settings</h2>
 
-    <p class="profile-modal__intro">
-      Manage your profile preferences.
-    </p>
-
     <div class="settings-info">
-
-      <div>
-        <strong>Profile Information</strong>
-        <p>Your profile information is stored in your account.</p>
-      </div>
-
-      <div>
-        <strong>Saved Items</strong>
-        <p>
-          Your saved AI models, research papers, and community lists are stored
-          separately from your custom collections.
-        </p>
-      </div>
-
-      <div>
-        <strong>Custom Lists</strong>
-        <p>
-          Create and manage your own collections to organize
-          papers, models, and other resources.
-        </p>
-      </div>
-
-      <div>
-        <strong>Account Security</strong>
-        <p>Your account is protected through authentication.</p>
-      </div>
-
+      <p>
+        Account settings are coming soon!
+      </p>
+      <p>
+        We're working on giving you more control over your profile
+        and account preferences.
+      </p>
     </div>
   `);
 }
