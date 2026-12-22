@@ -1,11 +1,8 @@
-
-/**
- * PLACEHOLDER — Member 2: controller for AI Models (Hugging Face).
- *
- * Wired up in server.js (Member 2 block); fetch logic belongs in services/huggingFaceService.js.
- */
-
 const huggingFaceService = require('../services/huggingFaceService');
+
+// ==========================================
+// Get Models
+// ==========================================
 
 async function getModels(req, res, next) {
   try {
@@ -31,14 +28,22 @@ async function getModels(req, res, next) {
 
     res.status(200).json({
       success: true,
+
       count: result.models.length,
+
       data: result.models,
+
       nextCursor: result.nextCursor,
     });
+
   } catch (error) {
     next(error);
   }
 }
+
+// ==========================================
+// Get Single Model Details
+// ==========================================
 
 async function getModelById(req, res, next) {
   try {
@@ -47,20 +52,29 @@ async function getModelById(req, res, next) {
     if (!modelId) {
       return res.status(400).json({
         success: false,
+
         message: 'Model ID is required.',
       });
     }
 
-    const model = await huggingFaceService.getModelById(modelId);
+    const model = await huggingFaceService.getModelById(
+      modelId
+    );
 
     res.status(200).json({
       success: true,
+
       data: model,
     });
+
   } catch (error) {
     next(error);
   }
 }
+
+// ==========================================
+// Exports
+// ==========================================
 
 module.exports = {
   getModels,
