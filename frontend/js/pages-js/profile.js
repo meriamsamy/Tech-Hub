@@ -701,6 +701,58 @@ function displayProfile() {
 // Profile Picture Upload
 // ==========================================
 
+function ensureAvatarStatusElement() {
+  let status = document.getElementById("profile-avatar-status");
+  if (status) return status;
+
+  const avatarContainer = document.querySelector(".avatar-container");
+  if (!avatarContainer) return null;
+
+  status = document.createElement("p");
+  status.id = "profile-avatar-status";
+  status.className = "small-label";
+  status.setAttribute("aria-live", "polite");
+  status.style.marginTop = "8px";
+  status.style.minHeight = "1em";
+  status.style.textAlign = "center";
+  status.style.display = "none";
+  avatarContainer.insertAdjacentElement("afterend", status);
+  return status;
+}
+
+function showAvatarStatus(message, type) {
+  const status = ensureAvatarStatusElement();
+  if (!status) return;
+  status.textContent = message || "";
+  status.style.display = message ? "block" : "none";
+  status.style.color = type === "error" ? "#c0392b" : (type === "success" ? "#2e7d6b" : "");
+}
+
+async function uploadProfilePicture(file) {
+  const token = getAuthToken();
+  if (!token) {
+    throw new Error("You must be logged in to upload a profile picture.");
+  }
+
+  const formData = new FormData();
+  formData.append("avatar", file);
+
+  const response = await fetch(`${API_BASE_URL}/profile/avatar`, {
+    method: "PUT",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success) {
+    throw new Error(result.message || "Failed to upload profile picture.");
+  }
+
+  return result.data;
+}
+
 function setupProfilePictureUpload() {
   const profilePictureInput = document.getElementById(
     "profile-picture-input"
@@ -723,7 +775,7 @@ function setupProfilePictureUpload() {
 
   profilePictureInput.dataset.initialized = "true";
 
-  profilePictureInput.addEventListener("change", function () {
+  profilePictureInput.addEventListener("change", async function () {
 
     // Security check: prevent uploading to another user's profile.
     if (!isOwnProfile) {
@@ -743,33 +795,56 @@ function setupProfilePictureUpload() {
     ];
 
     if (!allowedTypes.includes(file.type)) {
-      alert("Please select a JPG, PNG, or WEBP image.");
+      showAvatarStatus("Please select a JPG, PNG, or WEBP image.", "error");
       this.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("Image size must be less than 5MB.");
+      showAvatarStatus("Image size must be 5MB or less.", "error");
       this.value = "";
       return;
     }
 
-    const reader = new FileReader();
+    const previousSrc = profilePicture.src;
+    const previousAvatar = currentProfile ? currentProfile.avatar : "";
+    const previousAvatarPublicId = currentProfile ? currentProfile.avatarPublicId : "";
 
-    reader.onload = (event) => {
+    showAvatarStatus("Uploading profile picture...", "loading");
+    profilePictureInput.disabled = true;
 
-      if (!isOwnProfile) return;
+    // Optional immediate local preview while uploading.
+    const localPreviewUrl = URL.createObjectURL(file);
+    profilePicture.onerror = null;
+    profilePicture.src = localPreviewUrl;
 
+    try {
+      const updatedUser = await uploadProfilePicture(file);
+
+      if (currentProfile) {
+        currentProfile.avatar = updatedUser.avatar;
+        if (updatedUser.avatarPublicId !== undefined) {
+          currentProfile.avatarPublicId = updatedUser.avatarPublicId;
+        }
+      }
+
+      setProfileAvatar(updatedUser.avatar);
+      showAvatarStatus("Profile picture updated.", "success");
+    } catch (error) {
+      console.error("Profile picture upload failed:", error);
+      if (currentProfile) {
+        currentProfile.avatar = previousAvatar;
+        currentProfile.avatarPublicId = previousAvatarPublicId;
+      }
       profilePicture.onerror = null;
-      profilePicture.src = event.target.result;
-    };
-
-    reader.onerror = () => {
-      alert("Could not read the selected image.");
-      this.value = "";
-    };
-
-    reader.readAsDataURL(file);
+      profilePicture.src = previousSrc;
+      showAvatarStatus(error.message || "Failed to upload profile picture.", "error");
+    } finally {
+      URL.revokeObjectURL(localPreviewUrl);
+      profilePictureInput.disabled = false;
+      profilePictureInput.value = "";
+      toggleProfilePictureUpload();
+    }
   });
 }
 // ==========================================
@@ -2353,7 +2428,7 @@ function renderMyLists() {
                   : "collection-card__badge--private"
               }">
 
-                ${isPublic ? "â— Public" : "ðŸ”’ Private"}
+                ${isPublic ? "Public" : "🔒 Private"}
 
               </span>
 

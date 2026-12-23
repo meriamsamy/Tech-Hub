@@ -75,6 +75,7 @@ const modelsController = require('./controllers/modelsController');
 const listsController = require('./controllers/listsController');
 const profileListsController = require('./controllers/profileListsController');
 const profileController = require('./controllers/profileController');
+const avatarUpload = require('./middleware/avatarUpload');
 
 // Authentication middleware
 const authMiddleware = require('./middleware/authMiddleware');
@@ -141,6 +142,9 @@ app.get('/api/profile', profileController.getMyProfile);
 
 // Update the signed-in user's profile
 app.put('/api/profile', profileController.updateMyProfile);
+
+// Update the signed-in user's profile picture (Cloudinary upload)
+app.put('/api/profile/avatar', avatarUpload, profileController.updateMyAvatar);
 
 // Get the signed-in user's lists
 app.get('/api/profile/lists', profileListsController.getMyLists);

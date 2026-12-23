@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const User = require("../models/User");
 const List = require("../models/List");
 const Follow = require("../models/Follow");
+const { cloudinary, ensureCloudinaryConfigured } = require("../config/cloudinary");
 
 const SAVED_ITEM_TYPES = ["Paper", "Model", "List"];
 const LIST_SOURCE = "Community";
@@ -156,6 +157,145 @@ exports.updateMyProfile = async (req, res) => {
     });
   }
 };
+function uploadAvatarBufferToCloudinary(buffer, userId) {
+  return new Promise((resolve, reject) => {
+    const uniqueSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const stream = cloudinary.uploader.upload_stream(
+      {
+        folder: "techhub/avatars",
+        resource_type: "image",
+        public_id: `user_${String(userId)}_${uniqueSuffix}`,
+        overwrite: false,
+        invalidate: true,
+        transformation: [{ width: 512, height: 512, crop: "fill", gravity: "face" }],
+      },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    );
+
+    stream.end(buffer);
+  });
+}
+
+async function deleteCloudinaryImage(publicId) {
+  if (typeof publicId !== "string" || !publicId.trim()) return;
+  try {
+    await cloudinary.uploader.destroy(publicId.trim(), { resource_type: "image" });
+  } catch (err) {
+    // Log only safe metadata; never log secrets.
+    console.error("Cloudinary old avatar cleanup failed:", err && err.message ? err.message : "unknown error");
+  }
+}
+
+// UPDATE current user's profile avatar (Cloudinary)
+exports.updateMyAvatar = async (req, res) => {
+  let uploadedPublicId = "";
+
+  try {
+    if (!req.file || !req.file.buffer) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select an image file to upload.",
+      });
+    }
+
+    ensureCloudinaryConfigured();
+
+    const currentUser = await User.findById(req.user._id).select("avatar avatarPublicId");
+    if (!currentUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    const previousPublicId = currentUser.avatarPublicId || "";
+    const previousAvatar = currentUser.avatar || "";
+
+    const uploadResult = await uploadAvatarBufferToCloudinary(req.file.buffer, req.user._id);
+    uploadedPublicId = uploadResult && uploadResult.public_id ? uploadResult.public_id : "";
+    const secureUrl = uploadResult && uploadResult.secure_url ? uploadResult.secure_url : "";
+
+    if (!uploadedPublicId || !secureUrl) {
+      if (uploadedPublicId) {
+        await deleteCloudinaryImage(uploadedPublicId);
+      }
+      return res.status(502).json({
+        success: false,
+        message: "Image upload failed. Please try again.",
+      });
+    }
+
+    let updatedUser;
+    try {
+      updatedUser = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+          $set: {
+            avatar: secureUrl,
+            avatarPublicId: uploadedPublicId,
+          },
+        },
+        { new: true, runValidators: true }
+      ).select("-password");
+    } catch (dbError) {
+      // DB update failed after upload; clean up newly uploaded image when possible.
+      await deleteCloudinaryImage(uploadedPublicId);
+      throw dbError;
+    }
+
+    if (!updatedUser) {
+      await deleteCloudinaryImage(uploadedPublicId);
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    // Delete previous Cloudinary image only after DB update succeeds.
+    if (previousPublicId && previousPublicId !== uploadedPublicId) {
+      await deleteCloudinaryImage(previousPublicId);
+    } else if (!previousPublicId && previousAvatar && previousAvatar.includes("res.cloudinary.com")) {
+      // Legacy case: Cloudinary URL exists but no stored public ID. Safe no-op.
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Profile picture updated successfully.",
+      data: {
+        id: updatedUser._id,
+        username: updatedUser.username,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        bio: updatedUser.bio,
+        avatar: updatedUser.avatar,
+        avatarPublicId: updatedUser.avatarPublicId || "",
+      },
+    });
+  } catch (error) {
+    if (error && error.code === "CLOUDINARY_CONFIG_MISSING") {
+      return res.status(500).json({
+        success: false,
+        message: "Image upload is not configured on the server.",
+      });
+    }
+
+    if (uploadedPublicId) {
+      // Best-effort cleanup for unexpected failures after upload.
+      await deleteCloudinaryImage(uploadedPublicId);
+    }
+
+    console.error("Update avatar error:", error && error.message ? error.message : error);
+
+    res.status(502).json({
+      success: false,
+      message: "Failed to upload profile picture. Please try again.",
+    });
+  }
+};
+
 // GET current user's saved items
 exports.getMySavedItems = async (req, res) => {
   try {

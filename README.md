@@ -1,5 +1,12 @@
 ﻿# Tech Hub
 
+🌐 **Website:** [Tech Hub](https://tech-hub-733.pages.dev/)
+
+## 🎥 Project Demo
+
+
+<video src="https://github.com/user-attachments/assets/e68acc82-8493-42d5-b0bf-fdd790aa3f81" controls width="100%"></video>
+
 **Faculty of Computers and Data Science, Alexandria University** — Web Programming
 
 Tech Hub is a social platform for the AI and Computer Science community, inspired by Goodreads and Letterboxd. It brings AI models, research papers, and community lists into one place so students and developers can discover useful resources, organize them, and share what they find.
@@ -50,11 +57,38 @@ Computer Science books are also planned as a future content type.
 - **bcryptjs** for password hashing
 - **fast-xml-parser** for arXiv feed parsing
 - **cors**, **dotenv**, **nodemon**
+- **Cloudinary SDK** for profile image uploads and cloud storage.
 
 ### External data sources
 
 - **Hugging Face API** (AI models)
 - **arXiv API** + **OpenAlex API** (research papers)
+
+---
+
+## Deployment
+
+Tech Hub is deployed using cloud hosting services:
+
+| Application Part | Service          | Purpose                                                           |
+| ---------------- | ---------------- | ----------------------------------------------------------------- |
+| Frontend         | Cloudflare Pages | Hosts the static frontend (HTML, CSS, and JavaScript).            |
+| Backend          | Vercel           | Hosts the Node.js and Express API.                                |
+| Database         | MongoDB Atlas    | Stores users, lists, papers, reviews, and other application data. |
+| Profile Images   | Cloudinary       | Stores uploaded user profile images.                              |
+
+### Deployment Workflow
+
+- The project source code is maintained on GitHub.
+- The frontend is deployed on Cloudflare Pages and served as a static website.
+- The backend is deployed separately on Vercel.
+- MongoDB Atlas provides the production database.
+- Cloudinary is integrated for profile image uploads and storage.
+- Environment variables are configured through the hosting platforms to keep sensitive credentials out of the source code.
+
+The frontend communicates with the backend through the deployed API URL.
+
+**Live Website:** https://tech-hub-733.pages.dev/
 
 ---
 
@@ -102,11 +136,11 @@ Based on the `User` schema and auth/profile code, Tech Hub stores:
 - **Email address** (stored in lowercase, unique)
 - **Password (hashed)** — the app stores a bcrypt hash, not the plain-text password
 - **Bio** (optional, short text)
-- **Avatar/profile picture URL** (default avatar if none is set)
 - **Role** (`member` or `admin`, default `member`)
 - **Saved items** (items the user saved: paper/model/list references like type, source, external ID, title, URL)
 - **Password reset fields** (reset token hash and expiry) when a reset is requested
 - **Account timestamps** (`createdAt`, `updatedAt`)
+- **Avatar/profile picture:** The default avatar is used when no image is uploaded. Uploaded profile images are stored in Cloudinary, while their secure URLs and public IDs are saved in MongoDB.
 
 The app also stores related user activity in other collections:
 
@@ -156,22 +190,22 @@ The app also stores related user activity in other collections:
 
 - **Settings page** (account/app settings).
 - **Computer Science books** as a new content category.
-- **Forget Password:** Complete the Forgot Password feature by integrating it into the website and adding email delivery for password reset links.
+- **Password Reset Email Integration:** Add email delivery for password reset links to complete the password recovery experience.
 - More improvements over time (for example, better discovery and profile features).
 
 ---
 
 ## Team Members
 
-| # | Full Name          | Main Contribution                       | Tasks                                                                                            |
-| - | ------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1 | Mariem Gaber       | Research Papers(backend & frontend)     | Research Papers: arXiv + OpenAlex integration, search, sync scheduler, `/api/papers`           |
-| 2 | Mariem Usama       | AI Models(backend & frontend)           | AI Models page (Hugging Face)                                                                    |
-| 3 | Menna Sobhe        | Lists Collection(backend)               | Created the Lists model and seed data, implemented CRUD API routes                               |
-| 4 | Nourallah Muhammed | Community Pages(frontend) &theme toggle | Community listing and list details pages (frontend) & theme.js                                   |
-| 5 | Lina Ahmed         | Accounts & Authentication ,users page   | Accounts and authentication: signup, login, password reset and Community Users page             |
-| 6 | Meriam Samy        | Landing Page(backend & frontend)        | Landing Page, Navbar, Footer, Profile-Authentication Integration, Reviews, Followers & Following |
-| 7 | Moun Reda          | Profile Page(backend & frontend)        | Developed profile functionality and implemented creating, editing, and deleting personal lists.  |
+| # | Full Name          | Main Contribution                                         | Tasks                                                                                                                     |
+| - | ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| 1 | Mariem Gaber       | Research Papers(backend & frontend)                       | Research Papers: arXiv + OpenAlex integration, search, sync scheduler, `/api/papers`                                    |
+| 2 | Mariem Usama       | AI Models(backend & frontend)                             | AI Models page (Hugging Face)                                                                                             |
+| 3 | Menna Sobhe        | Lists Collection(backend)                                 | Created the Lists model and seed data, implemented CRUD API routes                                                        |
+| 4 | Nourallah Muhammed | Community Pages(frontend) &theme toggle                   | Community listing and list details pages (frontend) & theme.js                                                            |
+| 5 | Lina Ahmed         | Accounts & Authentication ,users page(backend & frontend) | Accounts and authentication: signup, login, password reset and Community Users page                                      |
+| 6 | Meriam Samy        | Landing Page(backend & frontend)                          | Landing Page, Navbar, Footer, Profile-Authentication Integration with sign up, Reviews, Followers & Following, deployment |
+| 7 | Moun Reda          | Profile Page(backend & frontend)                          | Developed profile functionality and implemented creating, editing, and deleting personal lists.                           |
 
 ---
 
@@ -211,9 +245,11 @@ For MongoDB Atlas, replace `MONGODB_URI` with your Atlas connection string.
 
 ### 4. Install, seed, and run
 
+> ``npm run seed`` is intended for development and testing only. It resets and repopulates the database with demo data, so running it in production may overwrite existing data. Do not run this command on a production database
+
 ```bash
 npm install
-npm run seed
+npm eerun seed
 npm run dev
 ```
 
@@ -226,6 +262,8 @@ npm test
 
 ### Demo accounts
 
+> npm run seed is intended for development and testing only. It resets and repopulates the database with demo data, so running it in production may overwrite existing data. Do not run this command on a production database
+
 `npm run seed` resets and seeds demo data (lists/users). Demo users include:
 
 - `nour@example.com`
@@ -237,32 +275,35 @@ Password for demo accounts: **`password123`**
 
 ## Environment Variables
 
-| Variable                      | Required              | Default                                                      | Description                                         |
-| ----------------------------- | --------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
-| `PORT`                      | No                    | `5000`                                                     | Port the server listens on                          |
-| `MONGODB_URI`               | Yes (for DB features) | `mongodb://127.0.0.1:27017/techhub`                        | MongoDB connection string                           |
-| `JWT_SECRET`                | Yes (for auth)        | none                                                         | Secret used to sign JWT tokens                      |
-| `RESET_PAGE_URL`            | No                    | `http://localhost:3000/Tech-Hub-main/pages/resetpass.html` | Base URL used in password-reset link                |
-| `SKIP_DB`                   | No                    | `false`                                                    | Dev only: start without DB (DB-free endpoints only) |
-| `ARXIV_API_URL`             | No                    | `https://export.arxiv.org/api/query`                       | arXiv endpoint                                      |
-| `ARXIV_TIMEOUT_MS`          | No                    | `10000`                                                    | arXiv request timeout                               |
-| `ARXIV_RETRIES`             | No                    | `1`                                                        | Extra arXiv retry attempts                          |
-| `ARXIV_MIN_INTERVAL_MS`     | No                    | `3000`                                                     | Minimum gap between arXiv requests                  |
-| `ARXIV_CACHE_TTL_MS`        | No                    | `600000`                                                   | arXiv cache lifetime                                |
-| `ARXIV_DEFAULT_CATEGORIES`  | No                    | `cs.AI,cs.LG,cs.CL,cs.CV,cs.NE,stat.ML`                    | Default arXiv categories                            |
-| `OPENALEX_API_URL`          | No                    | `https://api.openalex.org`                                 | OpenAlex endpoint                                   |
-| `OPENALEX_API_KEY`          | No                    | empty                                                        | Optional OpenAlex API key                           |
-| `OPENALEX_TIMEOUT_MS`       | No                    | `10000`                                                    | OpenAlex request timeout                            |
-| `OPENALEX_RETRIES`          | No                    | `1`                                                        | Extra OpenAlex retry attempts                       |
-| `OPENALEX_MIN_INTERVAL_MS`  | No                    | `1000`                                                     | Minimum gap between OpenAlex requests               |
-| `PAPER_SYNC_ENABLED`        | No                    | `true`                                                     | Enable/disable periodic paper sync                  |
-| `PAPER_SYNC_INTERVAL_MS`    | No                    | `21600000` (6h)                                            | Paper sync interval                                 |
-| `PAPER_SYNC_LIMIT`          | No                    | `5`                                                        | Papers fetched per source per sync run              |
-| `HUGGINGFACE_API_URL`       | No                    | `https://huggingface.co/api/models`                        | Hugging Face models endpoint                        |
-| `HUGGINGFACE_TIMEOUT_MS`    | No                    | `10000`                                                    | Hugging Face request timeout                        |
-| `HUGGINGFACE_CACHE_TTL_MS`  | No                    | `300000`                                                   | Hugging Face cache lifetime                         |
-| `HUGGINGFACE_DEFAULT_LIMIT` | No                    | `20`                                                       | Default models limit                                |
-| `HUGGINGFACE_MAX_LIMIT`     | No                    | `50`                                                       | Max models limit per request                        |
+| Variable                      | Required                | Default                                                      | Description                                         |
+| ----------------------------- | ----------------------- | ------------------------------------------------------------ | --------------------------------------------------- |
+| `PORT`                      | No                      | `5000`                                                     | Port the server listens on                          |
+| `MONGODB_URI`               | Yes (for DB features)   | `mongodb://127.0.0.1:27017/techhub`                        | MongoDB connection string                           |
+| `JWT_SECRET`                | Yes (for auth)          | none                                                         | Secret used to sign JWT tokens                      |
+| ``CLOUDINARY_CLOUD_NAME``     | yes (for avatar upload) | none                                                         | Cloudinary cloud name                               |
+| ``CLOUDINARY_API_KEY``        | yes (for avatar upload) | none                                                         | Cloudinary cloud API Key                            |
+| ``CLOUDINARY_API_SECRET``     | yes (for avatar upload) | none                                                         | Cloudinary cloud API Secret                         |
+| `RESET_PAGE_URL`            | No                      | `http://localhost:3000/Tech-Hub-main/pages/resetpass.html` | Base URL used in password-reset link                |
+| `SKIP_DB`                   | No                      | `false`                                                    | Dev only: start without DB (DB-free endpoints only) |
+| `ARXIV_API_URL`             | No                      | `https://export.arxiv.org/api/query`                       | arXiv endpoint                                      |
+| `ARXIV_TIMEOUT_MS`          | No                      | `10000`                                                    | arXiv request timeout                               |
+| `ARXIV_RETRIES`             | No                      | `1`                                                        | Extra arXiv retry attempts                          |
+| `ARXIV_MIN_INTERVAL_MS`     | No                      | `3000`                                                     | Minimum gap between arXiv requests                  |
+| `ARXIV_CACHE_TTL_MS`        | No                      | `600000`                                                   | arXiv cache lifetime                                |
+| `ARXIV_DEFAULT_CATEGORIES`  | No                      | `cs.AI,cs.LG,cs.CL,cs.CV,cs.NE,stat.ML`                    | Default arXiv categories                            |
+| `OPENALEX_API_URL`          | No                      | `https://api.openalex.org`                                 | OpenAlex endpoint                                   |
+| `OPENALEX_API_KEY`          | No                      | empty                                                        | Optional OpenAlex API key                           |
+| `OPENALEX_TIMEOUT_MS`       | No                      | `10000`                                                    | OpenAlex request timeout                            |
+| `OPENALEX_RETRIES`          | No                      | `1`                                                        | Extra OpenAlex retry attempts                       |
+| `OPENALEX_MIN_INTERVAL_MS`  | No                      | `1000`                                                     | Minimum gap between OpenAlex requests               |
+| `PAPER_SYNC_ENABLED`        | No                      | `true`                                                     | Enable/disable periodic paper sync                  |
+| `PAPER_SYNC_INTERVAL_MS`    | No                      | `21600000` (6h)                                            | Paper sync interval                                 |
+| `PAPER_SYNC_LIMIT`          | No                      | `5`                                                        | Papers fetched per source per sync run              |
+| `HUGGINGFACE_API_URL`       | No                      | `https://huggingface.co/api/models`                        | Hugging Face models endpoint                        |
+| `HUGGINGFACE_TIMEOUT_MS`    | No                      | `10000`                                                    | Hugging Face request timeout                        |
+| `HUGGINGFACE_CACHE_TTL_MS`  | No                      | `300000`                                                   | Hugging Face cache lifetime                         |
+| `HUGGINGFACE_DEFAULT_LIMIT` | No                      | `20`                                                       | Default models limit                                |
+| `HUGGINGFACE_MAX_LIMIT`     | No                      | `50`                                                       | Max models limit per request                        |
 
 ---
 
@@ -270,7 +311,7 @@ Password for demo accounts: **`password123`**
 
 1. Start MongoDB (local) or make sure your Atlas URI is correct.
 2. From `backend/`, run `npm run dev`.
-3. Open index.html
+3. Open index.html OR `Open http://localhost:5000 in your browser.`
 
 The backend serves both the API (`/api/...`) and the frontend files.
 
@@ -310,6 +351,7 @@ Base URL: `http://localhost:5000` (JSON responses).
 - `POST /api/profile/lists` — create my list
 - `PUT /api/profile/lists/:id` — update my list
 - `DELETE /api/profile/lists/:id` — delete my list
+- `PUT /api/profile/avatar` — upload or replace the current user's profile image (auth required, multipart/form-data, max 5MB).
 
 ### Lists
 

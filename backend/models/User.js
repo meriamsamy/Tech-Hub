@@ -38,6 +38,7 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true },
     bio: { type: String, default: "", maxlength: 200 },
     avatar: { type: String, default: "/assets/img/coolglassesedited.jpeg" },
+    avatarPublicId: { type: String, default: "" },
     role: { type: String, enum: ["member", "admin"], default: "member" },
     resetToken: String,
     resetTokenExpires: Date,
