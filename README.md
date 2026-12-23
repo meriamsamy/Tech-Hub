@@ -1,14 +1,20 @@
-﻿# Tech Hub
+<div align="center">
+
+ # Tech Hub
 
 🌐 **Website:** [Tech Hub](https://tech-hub-733.pages.dev/)
 
 ## 🎥 Project Demo
 
-https://github.com/user-attachments/assets/e68acc82-8493-42d5-b0bf-fdd790aa3f81
+<div align="center">
+  <video src="https://github.com/user-attachments/assets/e68acc82-8493-42d5-b0bf-fdd790aa3f81" width="100%" controls>
+  </video>
+</div>
 
 **Faculty of Computers and Data Science, Alexandria University** — Web Programming
 
 Tech Hub is a social platform for the AI and Computer Science community, inspired by Goodreads and Letterboxd. It brings AI models, research papers, and community lists into one place so students and developers can discover useful resources, organize them, and share what they find.
+</div>
 
 Users can:
 
@@ -66,15 +72,15 @@ Computer Science books are also planned as a future content type.
 ---
 
 ## Deployment
-
+Tech Hub is deployed using the free tiers of cloud hosting services, providing the infrastructure needed to run the application without paid hosting plans.     
 Tech Hub is deployed using cloud hosting services:
 
 | Application Part | Service          | Purpose                                                           |
 | ---------------- | ---------------- | ----------------------------------------------------------------- |
-| Frontend         | Cloudflare Pages | Hosts the static frontend (HTML, CSS, and JavaScript).            |
-| Backend          | Vercel           | Hosts the Node.js and Express API.                                |
-| Database         | MongoDB Atlas    | Stores users, lists, papers, reviews, and other application data. |
-| Profile Images   | Cloudinary       | Stores uploaded user profile images.                              |
+| Frontend         | Cloudflare Pages | Hosts the static frontend (HTML, CSS, and JavaScript),	Unlimited static requests & bandwidth, up to 500 builds/month.            |
+| Backend          | Vercel           | Hosts the Node.js and Express API,100 GB data transfer/month, 1 million function invocations/month.                                |
+| Database         | MongoDB Atlas    | Stores users, lists, papers, reviews, and other application data,512 MB database storage. |
+| Profile Images   | Cloudinary       | Stores uploaded user profile images,	25 monthly credits (shared between storage, bandwidth & transformations).                              |
 
 ### Deployment Workflow
 
