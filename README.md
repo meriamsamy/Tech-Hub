@@ -4,8 +4,7 @@
 
 ## 🎥 Project Demo
 
-
-<video src="https://github.com/user-attachments/assets/e68acc82-8493-42d5-b0bf-fdd790aa3f81" controls width="100%"></video>
+https://github.com/user-attachments/assets/e68acc82-8493-42d5-b0bf-fdd790aa3f81
 
 **Faculty of Computers and Data Science, Alexandria University** — Web Programming
 
